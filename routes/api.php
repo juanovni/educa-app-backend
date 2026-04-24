@@ -17,7 +17,9 @@ Route::prefix('auth')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
+
 Route::middleware('auth:sanctum')->post('/user-roles/assign', [UserRoleController::class, 'assignRole']);
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user-profiles', [UserProfileController::class, 'index']);
     Route::get('/user-profiles/{id}', [UserProfileController::class, 'show']);
