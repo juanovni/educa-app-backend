@@ -3,6 +3,8 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\UserProfileController;
+use App\Http\Controllers\UserRoleController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -15,3 +17,11 @@ Route::prefix('auth')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
+Route::middleware('auth:sanctum')->post('/user-roles/assign', [UserRoleController::class, 'assignRole']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/user-profiles', [UserProfileController::class, 'index']);
+    Route::get('/user-profiles/{id}', [UserProfileController::class, 'show']);
+    Route::post('/user-profiles', [UserProfileController::class, 'store']);
+    Route::put('/user-profiles/{id}', [UserProfileController::class, 'update']);
+    Route::delete('/user-profiles/{id}', [UserProfileController::class, 'destroy']);
+});
