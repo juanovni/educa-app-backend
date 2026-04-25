@@ -154,6 +154,14 @@ class UserProfileController extends Controller
             }
         }
 
+        if (array_key_exists('institution_id', $input) && !$this->isBlank($input['institution_id'])) {
+            if (!is_numeric($input['institution_id']) || (int) $input['institution_id'] <= 0) {
+                $errors['institution_id'][] = 'El institution_id debe ser un entero valido.';
+            } else {
+                $input['institution_id'] = (int) $input['institution_id'];
+            }
+        }
+
         if (array_key_exists('birth_date', $input) && !$this->isBlank($input['birth_date'])) {
             $timestamp = strtotime((string) $input['birth_date']);
 
@@ -200,6 +208,7 @@ class UserProfileController extends Controller
         $allowedFields = [
             'user_id',
             'profile_type',
+            'institution_id',
             'first_name',
             'last_name',
             'birth_date',

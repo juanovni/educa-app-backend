@@ -1,10 +1,11 @@
 <?php
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\StudentController;
 use App\Http\Controllers\UserProfileController;
 use App\Http\Controllers\UserRoleController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -21,6 +22,8 @@ Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logo
 Route::middleware('auth:sanctum')->post('/user-roles/assign', [UserRoleController::class, 'assignRole']);
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('students', StudentController::class);
+
     Route::get('/user-profiles', [UserProfileController::class, 'index']);
     Route::get('/user-profiles/{id}', [UserProfileController::class, 'show']);
     Route::post('/user-profiles', [UserProfileController::class, 'store']);

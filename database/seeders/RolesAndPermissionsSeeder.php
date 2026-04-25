@@ -2,10 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class RolesAndPermissionsSeeder extends Seeder
 {
@@ -14,13 +13,23 @@ class RolesAndPermissionsSeeder extends Seeder
      */
     public function run(): void
     {
-        Permission::create(['name' => 'user.create']);
-        Permission::create(['name' => 'user.view']);
-        Permission::create(['name' => 'user.update']);
-        Permission::create(['name' => 'user.delete']);
+        $permissions = [
+            'user.create',
+            'user.view',
+            'user.update',
+            'user.delete',
+            'student.create',
+            'student.view',
+            'student.update',
+            'student.delete',
+        ];
 
-        $admin = Role::create(['name' => 'admin']);
-        $user = Role::create(['name' => 'user']);
+        foreach ($permissions as $permission) {
+            Permission::firstOrCreate(['name' => $permission]);
+        }
+
+        $admin = Role::firstOrCreate(['name' => 'admin']);
+        Role::firstOrCreate(['name' => 'user']);
 
         $admin->givePermissionTo(Permission::all());
     }

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'user_id',
     'profile_type',
+    'institution_id',
     'first_name',
     'last_name',
     'birth_date',
@@ -31,6 +32,7 @@ class UserProfile extends Model
     {
         return [
             'birth_date' => 'date',
+            'institution_id' => 'integer',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
         ];
