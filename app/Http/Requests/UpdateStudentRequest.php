@@ -40,7 +40,7 @@ class UpdateStudentRequest extends FormRequest
                 'exists:users,id',
                 Rule::unique('students', 'user_id')->ignore($student?->id),
             ],
-            'institution_id' => ['sometimes', 'integer', 'min:1'],
+            'institution_id' => ['sometimes', 'integer', 'exists:institutions,id'],
             'student_code' => [
                 'sometimes',
                 'string',

@@ -12,7 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('user_profiles', function (Blueprint $table) {
-            $table->unsignedBigInteger('institution_id')->nullable()->after('profile_type')->index();
+            $table->foreignId('institution_id')
+                ->nullable()
+                ->after('profile_type')
+                ->constrained()
+                ->nullOnDelete();
         });
     }
 
@@ -22,8 +26,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('user_profiles', function (Blueprint $table) {
-            $table->dropIndex(['institution_id']);
-            $table->dropColumn('institution_id');
+            $table->dropConstrainedForeignId('institution_id');
         });
     }
 };

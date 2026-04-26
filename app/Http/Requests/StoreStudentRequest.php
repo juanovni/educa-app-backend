@@ -34,7 +34,7 @@ class StoreStudentRequest extends FormRequest
                 'exists:users,id',
                 Rule::unique('students', 'user_id'),
             ],
-            'institution_id' => ['required', 'integer', 'min:1'],
+            'institution_id' => ['required', 'integer', 'exists:institutions,id'],
             'student_code' => [
                 'required',
                 'string',

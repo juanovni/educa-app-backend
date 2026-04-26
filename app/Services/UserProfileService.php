@@ -10,12 +10,12 @@ class UserProfileService
 {
     public function getAll(): Collection
     {
-        return UserProfile::with('user')->get();
+        return UserProfile::with(['institution', 'user'])->get();
     }
 
     public function getById(int $id): UserProfile
     {
-        $profile = UserProfile::with('user')->find($id);
+        $profile = UserProfile::with(['institution', 'user'])->find($id);
 
         if (!$profile) {
             throw new ModelNotFoundException('Perfil no encontrado');
@@ -28,7 +28,7 @@ class UserProfileService
     {
         $profile = UserProfile::create($data);
 
-        return $profile->load('user');
+        return $profile->load(['institution', 'user']);
     }
 
     public function update(int $id, array $data): UserProfile
@@ -41,7 +41,7 @@ class UserProfileService
 
         $profile->update($data);
 
-        return $profile->load('user');
+        return $profile->load(['institution', 'user']);
     }
 
     public function delete(int $id): void

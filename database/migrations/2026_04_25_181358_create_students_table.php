@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('students', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
-            $table->unsignedBigInteger('institution_id')->index();
+            $table->foreignId('institution_id')->constrained()->restrictOnDelete();
             $table->string('student_code', 50);
             $table->date('enrollment_date')->nullable();
             $table->date('graduation_date')->nullable();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Institution;
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Services\UserProfileService;
@@ -159,6 +160,10 @@ class UserProfileController extends Controller
                 $errors['institution_id'][] = 'El institution_id debe ser un entero valido.';
             } else {
                 $input['institution_id'] = (int) $input['institution_id'];
+
+                if (!Institution::whereKey($input['institution_id'])->exists()) {
+                    $errors['institution_id'][] = 'La institucion seleccionada no existe.';
+                }
             }
         }
 

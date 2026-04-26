@@ -43,7 +43,7 @@ class StudentController extends Controller
     {
         $this->authorizeInstitutionAccess($request, $student);
 
-        return (new StudentResource($student->load(['user.profile'])))
+        return (new StudentResource($student->load(['institution', 'user.profile'])))
             ->additional([
                 'message' => 'Student retrieved successfully.',
             ]);

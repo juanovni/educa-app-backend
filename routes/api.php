@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\InstitutionController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\UserProfileController;
 use App\Http\Controllers\UserRoleController;
@@ -22,6 +23,7 @@ Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logo
 Route::middleware('auth:sanctum')->post('/user-roles/assign', [UserRoleController::class, 'assignRole']);
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('institutions', InstitutionController::class);
     Route::apiResource('students', StudentController::class);
 
     Route::get('/user-profiles', [UserProfileController::class, 'index']);

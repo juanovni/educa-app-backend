@@ -22,6 +22,12 @@ class StudentResource extends JsonResource
             'enrollment_date' => $this->enrollment_date?->toDateString(),
             'graduation_date' => $this->graduation_date?->toDateString(),
             'status' => $this->status,
+            'institution' => $this->whenLoaded('institution', fn () => [
+                'id' => $this->institution->id,
+                'name' => $this->institution->name,
+                'code' => $this->institution->code,
+                'status' => $this->institution->status,
+            ]),
             'user' => $this->whenLoaded('user', fn () => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,
