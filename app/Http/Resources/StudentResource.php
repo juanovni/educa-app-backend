@@ -16,8 +16,8 @@ class StudentResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'user_id' => $this->user_id,
-            'institution_id' => $this->institution_id,
+            //'user_id' => $this->user_id,
+            //'institution_id' => $this->institution_id,
             'student_code' => $this->student_code,
             'enrollment_date' => $this->enrollment_date?->toDateString(),
             'graduation_date' => $this->graduation_date?->toDateString(),
@@ -37,10 +37,7 @@ class StudentResource extends JsonResource
                     'first_name' => $this->user->profile?->first_name,
                     'last_name' => $this->user->profile?->last_name,
                     'profile_type' => $this->user->profile?->profile_type,
-                    'institution_id' => $this->user->profile?->institution_id,
-                    'institution_name' => $this->user->profile?->institution_name,
-                    'education_level' => $this->user->profile?->education_level,
-                    'career' => $this->user->profile?->career,
+                    //'institution_id' => $this->user->profile?->institution_id,
                 ] : null,
             ]),
             'created_at' => $this->created_at?->toISOString(),

@@ -22,9 +22,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'address',
     'latitude',
     'longitude',
-    'education_level',
-    'institution_name',
-    'career',
 ])]
 class UserProfile extends Model
 {

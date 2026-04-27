@@ -109,9 +109,6 @@ class UserProfileController extends Controller
             'phone',
             'country',
             'city',
-            'education_level',
-            'institution_name',
-            'career',
         ];
 
         foreach ($requiredFields as $field) {
@@ -226,9 +223,6 @@ class UserProfileController extends Controller
             'address',
             'latitude',
             'longitude',
-            'education_level',
-            'institution_name',
-            'career',
         ];
 
         $data = [];

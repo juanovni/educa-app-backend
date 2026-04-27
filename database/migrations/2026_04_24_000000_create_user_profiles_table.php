@@ -27,9 +27,6 @@ return new class extends Migration
             $table->string('address')->nullable();
             $table->decimal('latitude', 10, 7)->nullable();
             $table->decimal('longitude', 10, 7)->nullable();
-            $table->string('education_level');
-            $table->string('institution_name');
-            $table->string('career');
             $table->timestamps();
         });
     }

@@ -68,9 +68,6 @@ class BaseUsersSeeder extends Seeder
                 'address' => 'Av Nery Chalén, Posorja',
                 'latitude' => 4.710989,
                 'longitude' => -74.072090,
-                'education_level' => 'Profesional',
-                'institution_name' => $institution->name,
-                'career' => 'Administracion educativa',
             ]
         );
 
@@ -100,9 +97,6 @@ class BaseUsersSeeder extends Seeder
                 'address' => 'Av Nery Chalén, Posorja   ',
                 'latitude' => 4.710989,
                 'longitude' => -74.072090,
-                'education_level' => 'Secundaria',
-                'institution_name' => $institution->name,
-                'career' => 'Bachillerato',
             ]
         );
 
