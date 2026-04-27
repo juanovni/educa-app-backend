@@ -16,7 +16,7 @@ return new class extends Migration
                 ->nullable()
                 ->after('profile_type')
                 ->constrained()
-                ->nullOnDelete();
+                ->restrictOnDelete();
         });
     }
 
