@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Educa-App · Modelo Visual de Módulos</title>
+<style>
+  :root{
+    --bg:#0f172a; --bg2:#1e293b; --panel:#111827; --border:#334155;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8;
+    --core:#6366f1; --admin:#0ea5e9; --acad:#10b981;
+    --plan:#f59e0b; --fin:#ef4444; --fam:#a855f7;
+    --eval:#ec4899; --att:#14b8a6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+       background:linear-gradient(180deg,#020617,#0f172a);color:var(--text);min-height:100vh}
+  header{padding:32px 40px 20px;border-bottom:1px solid var(--border)}
+  header h1{margin:0;font-size:28px;letter-spacing:.3px}
+  header p{margin:6px 0 0;color:var(--muted)}
+  main{padding:32px 40px;max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+  section h2{font-size:20px;margin:0 0 16px;border-left:4px solid var(--accent);padding-left:10px}
+  .legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .legend span{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--panel)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+  /* ---------- MAPA DE MÓDULOS ---------- */
+  .map{position:relative;display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:90px;gap:14px}
+  .node{border-radius:14px;padding:14px;border:1px solid var(--border);
+        background:linear-gradient(180deg,#111827,#0b1220);box-shadow:0 4px 18px rgba(0,0,0,.35);
+        display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+  .node::before{content:"";position:absolute;inset:0;opacity:.18;background:var(--c,#fff)}
+  .node h3{margin:0;font-size:14px;letter-spacing:.4px;text-transform:uppercase;color:#fff;position:relative}
+  .node small{color:var(--muted);font-size:11.5px;position:relative;margin-top:4px;line-height:1.35}
+  .n-core{grid-column:1/13;grid-row:1;--c:var(--core)}
+  .n-adm {grid-column:1/13;grid-row:2;--c:var(--admin)}
+  .n-acad{grid-column:1/13;grid-row:3;--c:var(--acad)}
+  .n-eval{grid-column:1/5;grid-row:4;--c:var(--eval)}
+  .n-att {grid-column:5/9;grid-row:4;--c:var(--att)}
+  .n-plan{grid-column:9/13;grid-row:4;--c:var(--plan)}
+  .n-fin {grid-column:1/7;grid-row:5;--c:var(--fin)}
+  .n-fam {grid-column:7/13;grid-row:5;--c:var(--fam)}
+
+  /* ---------- DEPENDENCIA TREE ---------- */
+  .tree{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;
+        background:#0b1220;border:1px solid var(--border);border-radius:12px;padding:18px 22px;white-space:pre;color:#cbd5e1;overflow:auto}
+
+  /* ---------- TARJETAS DE MÓDULO ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;border-top:4px solid var(--c,#fff)}
+  .card h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:999px;background:#1e293b;color:var(--muted);border:1px solid var(--border)}
+  .card .desc{color:var(--muted);font-size:13px;margin:6px 0 10px;line-height:1.45}
+  .card ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#cbd5e1;line-height:1.55}
+  .card .deps{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);font-size:12px;color:var(--muted)}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid var(--border);margin:2px 4px 0 0;background:#0b1220}
+
+  /* ---------- FLUJO ---------- */
+  .flow{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  .step{background:#0b1220;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12.5px;position:relative}
+  .step b{display:block;font-size:13px;margin-bottom:4px;color:#fff}
+  .step:not(:last-child)::after{content:"➜";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:14px}
+
+  /* ---------- TABLA INTEGRACIÓN ---------- */
+  table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden;border:1px solid var(--border);font-size:13px}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:#0b1220;color:#cbd5e1;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  tr:last-child td{border-bottom:none}
+  td code{background:#0b1220;padding:2px 6px;border-radius:4px;font-size:12px;color:#7dd3fc}
+
+  footer{padding:24px 40px;color:var(--muted);font-size:12px;text-align:center;border-top:1px solid var(--border)}
+  @media (max-width:900px){
+    .map{grid-auto-rows:auto}
+    .n-core,.n-adm,.n-acad,.n-eval,.n-att,.n-plan,.n-fin,.n-fam{grid-column:1/13;grid-row:auto}
+    .flow{grid-template-columns:1fr}
+    .step:not(:last-child)::after{content:"⬇";right:50%;top:auto;bottom:-14px;transform:translateX(50%)}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Educa-App · Modelo Visual del Sistema Académico</h1>
+  <p>Vista integrada de los módulos definidos en <code>docs/00–05</code> · multi-tenant · Laravel 13 · PostgreSQL</p>
+</header>
+
+<main>
+
+<!-- 1. MAPA -->
+<section>
+  <h2>1. Mapa general de módulos</h2>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--core)"></i>Core / Multi-tenant</span>
+    <span><i class="dot" style="background:var(--admin)"></i>Administrativo</span>
+    <span><i class="dot" style="background:var(--acad)"></i>Académico</span>
+    <span><i class="dot" style="background:var(--eval)"></i>Evaluación (§11)</span>
+    <span><i class="dot" style="background:var(--att)"></i>Asistencias (§12)</span>
+    <span><i class="dot" style="background:var(--plan)"></i>Planeación / Currículo</span>
+    <span><i class="dot" style="background:var(--fin)"></i>Financiero</span>
+    <span><i class="dot" style="background:var(--fam)"></i>Familiar</span>
+  </div>
+
+  <div class="map">
+    <div class="node n-core">
+      <h3>00 · Core / Multi-Tenant</h3>
+      <small>institutions · Global Scope · Middleware Tenant · Auditoría · Sesiones únicas</small>
+    </div>
+    <div class="node n-adm">
+      <h3>01 · Administrativo</h3>
+      <small>users · roles/permissions (Spatie) · institución · branding · auditoría</small>
+    </div>
+    <div class="node n-acad">
+      <h3>02 · Académico</h3>
+      <small>levels · grades · courses · subjects · students · teachers · enrollments · grades_records · attendances</small>
+    </div>
+    <div class="node n-eval">
+      <h3>§11 · Evaluación MinEduc</h3>
+      <small>grading_scales · ranges · evaluation_settings · behavior · I/EP/A · DAR/AAR/PAAR/NAAR</small>
+    </div>
+    <div class="node n-att">
+      <h3>§12 · Asistencias / Justificaciones</h3>
+      <small>attendance_settings · justifications · reasons · attachments · regulations · acceptances</small>
+    </div>
+    <div class="node n-plan">
+      <h3>03 · Planeación · PCI/PCA/PUD</h3>
+      <small>curriculum nacional · ejes · destrezas · criterios · indicadores · annual_plans · didactic_units</small>
+    </div>
+    <div class="node n-fin">
+      <h3>04 · Financiero</h3>
+      <small>fee_concepts · invoices · payments · scholarships · bloqueo por matrícula activa</small>
+    </div>
+    <div class="node n-fam">
+      <h3>05 · Familiar</h3>
+      <small>guardians · guardian_student · notificaciones · aceptación reglamento · pagos en línea</small>
+    </div>
+  </div>
+</section>
+
+<!-- 2. DEPENDENCIAS -->
+<section>
+  <h2>2. Árbol de dependencias e implementación</h2>
+<div class="tree">00 Core / Multi-tenant
+└── 01 Administrativo  (users · roles · auditoría)
+    └── 02 Académico  (estudiantes · docentes · cursos · matrícula)
+        ├── §11 Evaluación  (escalas MinEduc por nivel)
+        ├── §12 Asistencias  (justificaciones + reglamento interno)
+        ├── 03 Planeación · PCI → PCA → PUD  (currículo nacional + adaptaciones)
+        ├── 04 Financiero  (matrícula activa = acceso académico)
+        └── 05 Familiar  (consume Académico + Evaluación + Asistencias + Financiero)</div>
+</section>
+
+<!-- 3. TARJETAS -->
+<section>
+  <h2>3. Detalle por módulo</h2>
+  <div class="grid">
+
+    <div class="card" style="--c:var(--core)">
+      <h3>00 · Core <span class="badge">base</span></h3>
+      <div class="desc">Provee aislamiento multi-tenant compartido. Todo registro lleva <code>institution_id</code>; Global Scope + Middleware Tenant garantizan filtrado automático.</div>
+      <ul>
+        <li>Tablas: <code>institutions</code>, <code>audit_logs</code>, <code>sessions</code></li>
+        <li>Reglas: STUDENT/TEACHER → 1 sesión activa</li>
+        <li>SUPER ADMIN: acceso global</li>
+      </ul>
+      <div class="deps"><b>Depende de:</b> —</div>
+    </div>
+
+    <div class="card" style="--c:var(--admin)">
+      <h3>01 · Administrativo <span class="badge">gobernanza</span></h3>
+      <div class="desc">Gestión de usuarios, roles (Spatie) y configuración inicial de cada institución (wizard).</div>
+      <ul>
+        <li><code>users</code>, <code>institution_user</code> (pivot docentes)</li>
+        <li>Roles por tenant: ADMIN, TEACHER, STUDENT, GUARDIAN, INSPECTOR, CASHIER</li>
+        <li>Wizard: PCI base · escalas · políticas asistencia · reglamento interno</li>
+      </ul>
+      <div class="deps"><b>Depende de:</b> <span class="pill">00 Core</span></div>
+    </div>
+
+    <div class="card" style="--c:var(--acad)">
+      <h3>02 · Académico <span class="badge">núcleo</span></h3>
+      <div class="desc">Estructura institucional educativa: niveles (Inicial / EGB / BGU), cursos, materias, matrícula, calificaciones y asistencia.</div>
+      <ul>
+        <li>Estudiante → 1 institución · Docente → N instituciones</li>
+        <li><code>grades_records</code> resuelve escala vía nivel del curso</li>
+        <li>Cierre de período valida promoción (asistencia + notas)</li>
+      </ul>
+      <div class="deps"><b>Depende de:</b> <span class="pill">01 Administrativo</span></div>
+    </div>
+
+    <div class="card" style="--c:var(--eval)">
+      <h3>§11 · Evaluación MinEduc <span class="badge">extensión</span></h3>
+      <div class="desc">Escalas oficiales por nivel: cualitativa (I/EP/A) en Inicial y Preparatoria; cuantitativa /10 con equivalencia DAR/AAR/PAAR/NAAR en EGB/BGU.</div>
+      <ul>
+        <li><code>grading_scales</code>, <code>grading_scale_ranges</code></li>
+        <li><code>evaluation_settings</code> (parciales, quimestres, exam, comportamiento)</li>
+        <li>Mín. aprobación 7.00 · seeder por institución</li>
+      </ul>
+      <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span> <span class="pill">03 Planeación</span></div>
+    </div>
+
+    <div class="card" style="--c:var(--att)">
+      <h3>§12 · Asistencias / Justificaciones <span class="badge">extensión</span></h3>
+      <div class="desc">Toma diaria/por clase, control de atrasos, justificaciones con evidencia y reglamento interno con aceptación digital.</div>
+      <ul>
+        <li>10 % injustificadas → pierde el año (configurable)</li>
+        <li>Ventana 48 h · 3 atrasos = 1 falta</li>
+        <li><code>internal_regulations</code> versionado + <code>regulation_acceptances</code></li>
+      </ul>
+      <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span> <span class="pill">05 Familiar</span> (notificaciones)</div>
+    </div>
+
+    <div class="card" style="--c:var(--plan)">
+      <h3>03 · Planeación · PCI / PCA / PUD <span class="badge">currículo</span></h3>
+      <div class="desc">Cobertura completa del Currículo Nacional MinEduc: catálogo global versionado + capa institucional adaptable.</div>
+      <ul>
+        <li>Catálogo global: áreas, objetivos, bloques, DCD, criterios, indicadores, ejes</li>
+        <li>PCI → PCA → PUD (versionado y aprobación)</li>
+        <li>Reportes: distributivo, matriz imprescindibles, cumplimiento, NEE</li>
+      </ul>
+      <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span></div>
+    </div>
+
+    <div class="card" style="--c:var(--fin)">
+      <h3>04 · Financiero</h3>
+      <div class="desc">Cobranza por institución. Bloquea acceso académico cuando no hay matrícula activa o saldo vencido.</div>
+      <ul>
+        <li><code>fee_concepts</code>, <code>invoices</code>, <code>payments</code>, <code>scholarships</code></li>
+        <li>Transacciones DB obligatorias + auditoría</li>
+        <li>Rol CASHIER / TESORERÍA</li>
+      </ul>
+      <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span> (enrollments)</div>
+    </div>
+
+    <div class="card" style="--c:var(--fam)">
+      <h3>05 · Familiar</h3>
+      <div class="desc">Portal de padres / representantes. Lectura del avance académico y financiero, justificaciones y aceptación de reglamentos.</div>
+      <ul>
+        <li><code>guardians</code>, <code>guardian_student</code> (relación N:N)</li>
+        <li>Notificaciones push/email/SMS</li>
+        <li>Pagos en línea (si <code>financial_responsible</code>)</li>
+      </ul>
+      <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span> <span class="pill">04 Financiero</span> <span class="pill">§12 Asistencias</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- 4. FLUJO -->
+<section>
+  <h2>4. Flujo end-to-end de una institución nueva</h2>
+  <div class="flow">
+    <div class="step"><b>① Alta</b>SUPER-ADMIN crea <code>institution</code> y ADMIN local.</div>
+    <div class="step"><b>② Wizard</b>Mapeo de niveles, currículo, escalas, asistencia y reglamento.</div>
+    <div class="step"><b>③ PCI/PCA</b>ADMIN/Junta aprueba PCI; docentes elaboran PCA y PUD.</div>
+    <div class="step"><b>④ Matrícula</b>Estudiantes se matriculan; financiero genera <code>invoices</code>.</div>
+    <div class="step"><b>⑤ Operación</b>Asistencia diaria, tareas, evaluaciones con escala MinEduc.</div>
+    <div class="step"><b>⑥ Reportes</b>Boletines a familias + reportes oficiales MinEduc.</div>
+  </div>
+</section>
+
+<!-- 5. INTEGRACIÓN -->
+<section>
+  <h2>5. Matriz de integración entre módulos</h2>
+  <table>
+    <thead><tr><th>Módulo origen</th><th>Consume de</th><th>Punto de integración</th></tr></thead>
+    <tbody>
+      <tr><td>02 Académico</td><td>00 Core · 01 Administrativo</td><td><code>institution_id</code> + <code>users</code> + roles Spatie</td></tr>
+      <tr><td>§11 Evaluación</td><td>02 Académico · 03 Planeación</td><td><code>grades_records.grading_scale_id</code>; cada <code>evaluation</code> liga <code>indicator_id</code></td></tr>
+      <tr><td>§12 Asistencias</td><td>02 Académico · 01 Administrativo · 05 Familiar</td><td><code>attendances</code> ↔ <code>enrollments</code>; justificación por guardian; reglamento aceptado</td></tr>
+      <tr><td>03 Planeación</td><td>Catálogo MinEduc · 02 Académico</td><td>PCA por <code>subject</code> + <code>grade</code>; PUD por unidad; trazabilidad currículo→nota</td></tr>
+      <tr><td>04 Financiero</td><td>02 Académico</td><td>Matrícula activa = acceso; <code>invoices</code> ligadas a <code>student_id</code> + <code>period_id</code></td></tr>
+      <tr><td>05 Familiar</td><td>02 · §11 · §12 · 04</td><td>Boletines, asistencia, justificaciones, pagos, aceptación reglamento</td></tr>
+      <tr><td>Cierre de año</td><td>02 + §11 + §12 + 03</td><td>Promoción si: nota ≥ 7.00, asistencia injust. ≤ 10 %, DCD imprescindibles cubiertas</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<footer>
+  Generado a partir de <code>docs/00_Core_Architecture.md</code>, <code>01_Administrativo.md</code>, <code>02_Academico.md</code>, <code>03_Planeacion_Academica.md</code>, <code>04_Financiero.md</code>, <code>05_Familiar.md</code>.
+</footer>
+
+</body>
+</html>
