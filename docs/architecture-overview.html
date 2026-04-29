@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Educa-App · Modelo Visual de Módulos (v2)</title>
+<title>Educa-App · Modelo Visual de Módulos (v3)</title>
 <style>
   :root{
     --bg:#0f172a; --bg2:#1e293b; --panel:#111827; --border:#334155;
     --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8;
     --core:#6366f1; --admin:#0ea5e9; --acad:#10b981;
     --plan:#f59e0b; --fin:#ef4444; --fam:#a855f7;
-    --eval:#ec4899; --att:#14b8a6;
+    --eval:#ec4899; --att:#14b8a6; --well:#dc2626;
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
@@ -38,8 +38,9 @@
   .n-eval{grid-column:1/5;grid-row:4;--c:var(--eval)}
   .n-att {grid-column:5/9;grid-row:4;--c:var(--att)}
   .n-plan{grid-column:9/13;grid-row:4;--c:var(--plan)}
-  .n-fin {grid-column:1/7;grid-row:5;--c:var(--fin)}
-  .n-fam {grid-column:7/13;grid-row:5;--c:var(--fam)}
+  .n-fin {grid-column:1/5;grid-row:5;--c:var(--fin)}
+  .n-fam {grid-column:5/9;grid-row:5;--c:var(--fam)}
+  .n-well{grid-column:9/13;grid-row:5;--c:var(--well)}
 
   /* TREE */
   .tree{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;
@@ -50,12 +51,12 @@
   .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;border-top:4px solid var(--c,#fff)}
   .card h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .badge{font-size:10.5px;padding:2px 8px;border-radius:999px;background:#1e293b;color:var(--muted);border:1px solid var(--border)}
+  .badge.sensitive{background:#450a0a;color:#fecaca;border-color:#7f1d1d}
   .card .desc{color:var(--muted);font-size:13px;margin:6px 0 10px;line-height:1.45}
   .card ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#cbd5e1;line-height:1.55}
   .card .deps{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);font-size:12px;color:var(--muted)}
   .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid var(--border);margin:2px 4px 0 0;background:#0b1220}
 
-  /* WIZARD steps */
   .wizard{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
   .wstep{background:#0b1220;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11.5px;text-align:center;position:relative}
   .wstep b{display:block;color:#fff;font-size:12px;margin-bottom:4px}
@@ -63,7 +64,6 @@
   .wstep::after{content:"➜";position:absolute;right:-9px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:12px}
   .wstep:last-child::after{content:""}
 
-  /* LIFECYCLE */
   .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
   .step{background:#0b1220;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12.5px;position:relative}
   .step b{display:block;font-size:13px;margin-bottom:4px;color:#fff}
@@ -76,11 +76,14 @@
   td code{background:#0b1220;padding:2px 6px;border-radius:4px;font-size:12px;color:#7dd3fc}
 
   .tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:4px;background:#0b1220;color:#7dd3fc;border:1px solid var(--border);margin-left:4px}
+  .tag.warn{color:#fecaca;border-color:#7f1d1d;background:#1f0a0a}
+
+  .alert{background:#1f0a0a;border:1px solid #7f1d1d;color:#fecaca;border-radius:10px;padding:12px 14px;font-size:13px}
 
   footer{padding:24px 40px;color:var(--muted);font-size:12px;text-align:center;border-top:1px solid var(--border)}
   @media (max-width:900px){
     .map{grid-auto-rows:auto}
-    .n-core,.n-adm,.n-acad,.n-eval,.n-att,.n-plan,.n-fin,.n-fam{grid-column:1/13;grid-row:auto}
+    .n-core,.n-adm,.n-acad,.n-eval,.n-att,.n-plan,.n-fin,.n-fam,.n-well{grid-column:1/13;grid-row:auto}
     .flow,.wizard{grid-template-columns:1fr}
     .step:not(:last-child)::after,.wstep::after{content:"⬇";right:50%;top:auto;bottom:-14px;transform:translateX(50%)}
   }
@@ -89,8 +92,8 @@
 <body>
 
 <header>
-  <h1>Educa-App · Modelo Visual del Sistema Académico <span style="font-size:12px;color:var(--muted)">v2</span></h1>
-  <p>Vista integrada de los módulos definidos en <code>docs/00–05</code> · multi-tenant · Laravel 13 · PostgreSQL · alineado a MinEduc Ecuador (LOEI)</p>
+  <h1>Educa-App · Modelo Visual del Sistema Académico <span style="font-size:12px;color:var(--muted)">v3</span></h1>
+  <p>Vista integrada de los módulos definidos en <code>docs/00–06</code> · multi-tenant · Laravel 13 · PostgreSQL · alineado a MinEduc, MSP y LOPDP Ecuador</p>
 </header>
 
 <main>
@@ -107,6 +110,7 @@
     <span><i class="dot" style="background:var(--plan)"></i>Planeación / Currículo</span>
     <span><i class="dot" style="background:var(--fin)"></i>Financiero</span>
     <span><i class="dot" style="background:var(--fam)"></i>Familiar</span>
+    <span><i class="dot" style="background:var(--well)"></i>Bienestar Estudiantil (DECE) · datos sensibles</span>
   </div>
 
   <div class="map">
@@ -116,7 +120,7 @@
     </div>
     <div class="node n-adm">
       <h3>01 · Administrativo · Columna vertebral</h3>
-      <small>users · user_profiles · roles/permissions (Spatie central) · campuses · branding · plan SaaS · feature flags · notificaciones (email/SMS/Push/WhatsApp) · calendario · auditoría · imports · webhooks · DECE/INSPECTOR/RECTOR</small>
+      <small>users · user_profiles · roles/permissions (Spatie) · campuses · branding · plan SaaS · feature flags · notificaciones · calendario · auditoría · imports · webhooks · DECE/INSPECTOR/RECTOR/NURSE</small>
     </div>
     <div class="node n-acad">
       <h3>02 · Académico · Núcleo educativo</h3>
@@ -140,14 +144,30 @@
     </div>
     <div class="node n-fam">
       <h3>05 · Familiar</h3>
-      <small>guardians · guardian_student · notificaciones · aceptación reglamento · pagos en línea</small>
+      <small>guardians · guardian_student · notificaciones · reglamento · pagos en línea · consentimientos médicos</small>
+    </div>
+    <div class="node n-well">
+      <h3>06 · Bienestar Estudiantil (DECE) · 🔒 sensible</h3>
+      <small>medical_record (1:1) · alergias · medicación · atenciones · psychology_record · social_record · dece_cases · cifrado columna · consentimiento LOPDP</small>
     </div>
   </div>
 </section>
 
-<!-- 2. DEPENDENCIAS -->
+<!-- 2. ALERTA SENSIBLE -->
 <section>
-  <h2>2. Árbol de dependencias e implementación</h2>
+  <h2>2. Aislamiento del módulo 06 (datos sensibles)</h2>
+  <div class="alert">
+    <b>⚠ El módulo 06 maneja datos de categoría especial bajo la LOPDP (Ecuador).</b><br>
+    No se mezcla con Académico ni Administrativo. Cifrado columna a columna (cast <code>encrypted</code>),
+    consentimiento explícito del representante, auditoría dedicada (<code>medical_record_access_logs</code>),
+    razón obligatoria en cada lectura completa, y exclusión total de exportes públicos (AMIE, boletines, certificados QR).
+    El docente sólo ve banderas marcadas <code>is_emergency_visible</code>.
+  </div>
+</section>
+
+<!-- 3. DEPENDENCIAS -->
+<section>
+  <h2>3. Árbol de dependencias e implementación</h2>
 <div class="tree">00 Core / Multi-tenant
 └── 01 Administrativo  (users · user_profiles · roles · auditoría · plan SaaS · notificaciones · calendario)
     └── 02 Académico  (estructura educativa · estudiantes · docentes · matrícula · horarios · notas · conducta)
@@ -155,12 +175,14 @@
         ├── §12 Asistencias  (justificaciones + reglamento interno)
         ├── 03 Planeación · PCI → PCA → PUD  (currículo nacional + adaptaciones NEE)
         ├── 04 Financiero  (matrícula activa = acceso académico · facturación SRI)
-        └── 05 Familiar  (consume Académico + Evaluación + Asistencias + Financiero)</div>
+        ├── 05 Familiar  (consume Académico + Evaluación + Asistencias + Financiero)
+        └── 06 Bienestar Estudiantil 🔒  (medical_record 1:1 · psychology_record · dece_cases)
+            └── alimenta panel docente con flags de emergencia (sólo lectura mínima)</div>
 </section>
 
-<!-- 3. WIZARD -->
+<!-- 4. WIZARD -->
 <section>
-  <h2>3. Wizard de alta de institución (14 pasos · §01.6)</h2>
+  <h2>4. Wizard de alta de institución (14 pasos · §01.6)</h2>
   <div class="wizard">
     <div class="wstep"><b>1</b><small>Datos legales / RUC</small></div>
     <div class="wstep"><b>2</b><small>Branding</small></div>
@@ -170,7 +192,7 @@
     <div class="wstep"><b>6</b><small>Currículo MinEduc</small></div>
     <div class="wstep"><b>7</b><small>Escalas §11</small></div>
     <div class="wstep"><b>8</b><small>Asistencia §12</small></div>
-    <div class="wstep"><b>9</b><small>Reglamento</small></div>
+    <div class="wstep"><b>9</b><small>Reglamento + consentimiento DECE</small></div>
     <div class="wstep"><b>10</b><small>Plan financiero</small></div>
     <div class="wstep"><b>11</b><small>Notificaciones</small></div>
     <div class="wstep"><b>12</b><small>Plan SaaS</small></div>
@@ -179,9 +201,9 @@
   </div>
 </section>
 
-<!-- 4. TARJETAS -->
+<!-- 5. TARJETAS -->
 <section>
-  <h2>4. Detalle por módulo</h2>
+  <h2>5. Detalle por módulo</h2>
   <div class="grid">
 
     <div class="card" style="--c:var(--core)">
@@ -196,158 +218,172 @@
     </div>
 
     <div class="card" style="--c:var(--admin)">
-      <h3>01 · Administrativo <span class="badge">gobernanza</span><span class="tag">17 secciones</span></h3>
+      <h3>01 · Administrativo <span class="badge">gobernanza</span></h3>
       <div class="desc">Columna vertebral del SaaS. Centraliza usuarios, perfiles, roles, permisos, comunicaciones, plan SaaS, calendario y wizard de alta.</div>
       <ul>
         <li><code>user_profiles</code> única para students/teachers/guardians</li>
-        <li>Roles: SUPER_ADMIN, ADMIN, RECTOR, INSPECTOR, SECRETARY, JUNTA_ACADEMICA, DECE, TEACHER, STUDENT, GUARDIAN, CASHIER</li>
-        <li>Notificaciones: email, SMS, Push, <b>WhatsApp Cloud</b></li>
-        <li><code>campuses</code>, <code>events</code> (calendario), <code>bell_schedules</code></li>
+        <li>Roles: SUPER_ADMIN, ADMIN, RECTOR, INSPECTOR, SECRETARY, JUNTA_ACADEMICA, DECE, <b>NURSE</b>, TEACHER, STUDENT, GUARDIAN, CASHIER</li>
+        <li>Notificaciones: email, SMS, Push, WhatsApp Cloud</li>
         <li>Plan SaaS + <code>feature_flags</code> + <code>institution_features</code></li>
-        <li><code>impersonation_logs</code>, <code>support_tickets</code>, <code>webhooks</code>, <code>import_jobs</code></li>
       </ul>
       <div class="deps"><b>Depende de:</b> <span class="pill">00 Core</span></div>
     </div>
 
     <div class="card" style="--c:var(--acad)">
-      <h3>02 · Académico <span class="badge">núcleo</span><span class="tag">13 secciones</span></h3>
+      <h3>02 · Académico <span class="badge">núcleo</span></h3>
       <div class="desc">Estructura institucional educativa LOEI. Ciclo de vida estudiante y docente, calificaciones, conducta, recuperación, boletines y certificados oficiales.</div>
       <ul>
-        <li><code>levels</code> (Inicial · EGB Preparatoria/Elemental/Media/Superior · BGU)</li>
-        <li><code>specializations</code> (Ciencias / Técnico / BI)</li>
-        <li><code>courses.tutor_teacher_id</code> (docente guía)</li>
-        <li><code>students.nee_*</code> + adaptaciones (§03)</li>
-        <li><code>teacher_assignments</code>, <code>schedule_blocks</code>, <code>classrooms</code>, <code>schedule_changes</code></li>
-        <li><code>grades_records</code> (cuant + cualit) · <code>partial_periods</code> jerárquicos</li>
-        <li><code>behavior_records</code> A–E literal · <code>recovery_processes</code> · <code>grade_change_requests</code></li>
-        <li><code>report_cards</code> + <code>certificates</code> con QR público · exportación AMIE</li>
-        <li><code>merits_and_sanctions</code> (Código Convivencia)</li>
+        <li><code>levels</code> · <code>specializations</code> · <code>courses.tutor_teacher_id</code></li>
+        <li><code>students.nee_*</code> + adaptaciones (§03) + flags médicos de emergencia (§06)</li>
+        <li><code>teacher_assignments</code>, <code>schedule_blocks</code>, <code>classrooms</code></li>
+        <li><code>grades_records</code>, <code>partial_periods</code>, <code>behavior_records</code> A–E, <code>recovery_processes</code></li>
+        <li><code>report_cards</code> + <code>certificates</code> con QR · AMIE</li>
       </ul>
       <div class="deps"><b>Depende de:</b> <span class="pill">01 Administrativo</span></div>
     </div>
 
     <div class="card" style="--c:var(--eval)">
-      <h3>§11 · Evaluación MinEduc <span class="badge">extensión</span></h3>
-      <div class="desc">Escalas oficiales por nivel: cualitativa (I/EP/A) en Inicial y Preparatoria; cuantitativa /10 con equivalencia DAR/AAR/PAAR/NAAR en EGB/BGU.</div>
+      <h3>§11 · Evaluación MinEduc</h3>
+      <div class="desc">Escalas oficiales por nivel: cualitativa (I/EP/A) en Inicial y Preparatoria; cuantitativa /10 con equivalencia DAR/AAR/PAAR/NAAR.</div>
       <ul>
-        <li><code>grading_scales</code>, <code>grading_scale_ranges</code></li>
-        <li><code>evaluation_settings</code> (parciales, quimestres, exam, comportamiento)</li>
-        <li>Mín. aprobación 7.00 · seeder por institución</li>
+        <li><code>grading_scales</code>, <code>grading_scale_ranges</code>, <code>evaluation_settings</code></li>
       </ul>
       <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span> <span class="pill">03 Planeación</span></div>
     </div>
 
     <div class="card" style="--c:var(--att)">
-      <h3>§12 · Asistencias / Justificaciones <span class="badge">extensión</span></h3>
+      <h3>§12 · Asistencias / Justificaciones</h3>
       <div class="desc">Toma diaria/por clase, atrasos, justificaciones con evidencia y reglamento interno con aceptación digital.</div>
       <ul>
-        <li>10 % injustificadas → pierde el año (configurable)</li>
-        <li>Ventana 48 h · 3 atrasos = 1 falta</li>
+        <li>10 % injustificadas → pierde el año; ventana 48 h</li>
         <li><code>internal_regulations</code> + <code>regulation_acceptances</code></li>
-        <li>Webhook desde control biométrico/QR (§01)</li>
       </ul>
       <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span> <span class="pill">05 Familiar</span></div>
     </div>
 
     <div class="card" style="--c:var(--plan)">
-      <h3>03 · Planeación · PCI / PCA / PUD <span class="badge">currículo</span></h3>
-      <div class="desc">Cobertura completa del Currículo Nacional MinEduc: catálogo global versionado + capa institucional adaptable.</div>
+      <h3>03 · Planeación · PCI / PCA / PUD</h3>
+      <div class="desc">Currículo Nacional MinEduc completo: catálogo global versionado + capa institucional adaptable.</div>
       <ul>
-        <li>Catálogo global: áreas, objetivos, bloques, DCD, criterios, indicadores, ejes</li>
+        <li>Áreas, objetivos, bloques, DCD, criterios, indicadores, ejes</li>
         <li>PCI → PCA → PUD (versionado y aprobación)</li>
-        <li>Reportes: distributivo, matriz imprescindibles, cumplimiento, NEE</li>
       </ul>
       <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span></div>
     </div>
 
     <div class="card" style="--c:var(--fin)">
       <h3>04 · Financiero</h3>
-      <div class="desc">Cobranza por institución. Bloquea acceso académico cuando no hay matrícula activa o saldo vencido. Integración SRI (facturación electrónica).</div>
+      <div class="desc">Cobranza por institución. Bloquea acceso académico cuando no hay matrícula activa o saldo vencido. SRI.</div>
       <ul>
         <li><code>fee_concepts</code>, <code>invoices</code>, <code>payments</code>, <code>scholarships</code></li>
-        <li>Transacciones DB obligatorias + auditoría</li>
         <li>Rol CASHIER / TREASURY</li>
       </ul>
-      <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span> (enrollments)</div>
+      <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span></div>
     </div>
 
     <div class="card" style="--c:var(--fam)">
       <h3>05 · Familiar</h3>
-      <div class="desc">Portal de padres/representantes. Lectura del avance académico, conducta, asistencia y financiero. Justificaciones y aceptación de reglamentos.</div>
+      <div class="desc">Portal de padres/representantes. Lectura del avance académico, conducta, asistencia, financiero y consentimientos médicos.</div>
       <ul>
-        <li><code>guardians</code>, <code>guardian_student</code> (relación N:N)</li>
-        <li>Notificaciones push/email/SMS/WhatsApp con preferencias</li>
-        <li>Pagos en línea (si <code>financial_responsible</code>)</li>
+        <li><code>guardians</code>, <code>guardian_student</code></li>
+        <li>Notificaciones multicanal</li>
         <li>Verificación pública de certificados por QR</li>
+        <li>Firma de <code>medical_consents</code> (§06)</li>
       </ul>
-      <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span> <span class="pill">04 Financiero</span> <span class="pill">§12 Asistencias</span></div>
+      <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span> <span class="pill">04 Financiero</span> <span class="pill">§12 Asistencias</span> <span class="pill">06 Bienestar</span></div>
+    </div>
+
+    <div class="card" style="--c:var(--well)">
+      <h3>06 · Bienestar Estudiantil <span class="badge sensitive">🔒 LOPDP · datos sensibles</span></h3>
+      <div class="desc">DECE + Enfermería. Ficha médica 1:1 con estudiante, ficha psicológica, social y casos DECE. Cifrado columna a columna y auditoría reforzada.</div>
+      <ul>
+        <li><b>Médica:</b> <code>medical_records</code> · <code>medical_conditions</code> · <code>medical_allergies</code> · <code>medical_medications</code> · <code>medical_attentions</code></li>
+        <li><b>Psicológica:</b> <code>psychology_records</code> (sólo psicólogo/a DECE)</li>
+        <li><b>Social:</b> <code>social_records</code> (Trabajo Social)</li>
+        <li><b>Casos DECE:</b> <code>dece_cases</code> · <code>dece_case_followups</code> · <code>dece_case_referrals</code></li>
+        <li><b>Gobernanza:</b> <code>medical_consents</code> · <code>medical_record_access_logs</code></li>
+        <li>Visibilidad docente: solo flags <code>is_emergency_visible</code></li>
+        <li>No exportar a AMIE / boletines / certificados</li>
+      </ul>
+      <div class="deps"><b>Depende de:</b> <span class="pill">00 Core</span> <span class="pill">01 Admin</span> <span class="pill">02 Académico</span> <span class="pill">05 Familiar</span></div>
     </div>
 
   </div>
 </section>
 
-<!-- 5. CICLO ESTUDIANTE -->
+<!-- 6. CICLO ESTUDIANTE -->
 <section>
-  <h2>5. Ciclo de vida del estudiante (§02.4)</h2>
+  <h2>6. Ciclo de vida del estudiante</h2>
   <div class="flow">
-    <div class="step"><b>① Inscripción</b>Carga de documentos (<code>enrollment_documents</code>).</div>
+    <div class="step"><b>① Inscripción</b>Carga de documentos (<code>enrollment_documents</code>) + apertura de <code>medical_record</code> con consentimiento.</div>
     <div class="step"><b>② Matrícula</b><code>enrollments.active</code> tras pago OK (§04).</div>
-    <div class="step"><b>③ Operación</b>Asistencia, calificaciones, conducta, planificación.</div>
-    <div class="step"><b>④ Cierre</b>Boletín + recuperación si aplica (§02.6).</div>
-    <div class="step"><b>⑤ Promoción</b>Acta + certificado con QR público.</div>
+    <div class="step"><b>③ Operación</b>Asistencia, calificaciones, conducta, planificación, atenciones DECE/enfermería.</div>
+    <div class="step"><b>④ Cierre</b>Boletín + recuperación si aplica.</div>
+    <div class="step"><b>⑤ Promoción</b>Acta + certificado QR + (al egreso) anonimización ficha médica.</div>
   </div>
 </section>
 
-<!-- 6. INTEGRACIÓN -->
+<!-- 7. INTEGRACIÓN -->
 <section>
-  <h2>6. Matriz de integración entre módulos</h2>
+  <h2>7. Matriz de integración entre módulos</h2>
   <table>
     <thead><tr><th>Módulo origen</th><th>Consume de</th><th>Punto de integración</th></tr></thead>
     <tbody>
-      <tr><td>02 Académico</td><td>00 Core · 01 Administrativo</td><td><code>institution_id</code> + <code>user_profiles</code> + roles Spatie</td></tr>
-      <tr><td>§11 Evaluación</td><td>02 Académico · 03 Planeación</td><td><code>grades_records.grading_scale_id</code>; <code>evaluation</code> liga <code>indicator_id</code></td></tr>
-      <tr><td>§12 Asistencias</td><td>02 Académico · 01 Administrativo · 05 Familiar</td><td><code>attendances</code> ↔ <code>enrollments</code>; webhook biométrico/QR; reglamento aceptado</td></tr>
-      <tr><td>03 Planeación</td><td>Catálogo MinEduc · 02 Académico</td><td>PCA por <code>subject + grade</code>; PUD por unidad; trazabilidad currículo→nota</td></tr>
-      <tr><td>04 Financiero</td><td>02 Académico</td><td>Matrícula activa = acceso; <code>invoices</code> ligadas a <code>student_id + period_id</code>; SRI</td></tr>
-      <tr><td>05 Familiar</td><td>02 · §11 · §12 · 04</td><td>Boletines, certificados QR, asistencia, justificaciones, pagos</td></tr>
+      <tr><td>02 Académico</td><td>00 · 01</td><td><code>institution_id</code> + <code>user_profiles</code> + roles Spatie</td></tr>
+      <tr><td>§11 Evaluación</td><td>02 · 03</td><td><code>grades_records.grading_scale_id</code>; <code>indicator_id</code></td></tr>
+      <tr><td>§12 Asistencias</td><td>02 · 01 · 05</td><td><code>attendances</code> ↔ <code>enrollments</code>; webhook biométrico</td></tr>
+      <tr><td>03 Planeación</td><td>Catálogo MinEduc · 02</td><td>PCA por <code>subject + grade</code>; PUD por unidad</td></tr>
+      <tr><td>04 Financiero</td><td>02</td><td>Matrícula activa = acceso; SRI</td></tr>
+      <tr><td>05 Familiar</td><td>02 · §11 · §12 · 04 · 06</td><td>Boletines, asistencia, pagos, consentimientos médicos</td></tr>
+      <tr><td>06 Bienestar</td><td>02 · 05</td><td>FK <code>student_id</code>; <code>guardians</code> firman; flags emergencia → panel docente</td></tr>
       <tr><td>Cierre de año</td><td>02 + §11 + §12 + 03</td><td>Promoción si: nota ≥ 7.00, asist. injust. ≤ 10 %, DCD imprescindibles cubiertas</td></tr>
-      <tr><td>Reportes oficiales</td><td>01 + 02 + 03</td><td>AMIE, distributivo docente, acta de promoción, certificados verificables</td></tr>
+      <tr><td>Reportes oficiales</td><td>01 + 02 + 03</td><td>AMIE, distributivo docente, acta de promoción, certificados QR</td></tr>
     </tbody>
   </table>
 </section>
 
-<!-- 7. INSPIRACIÓN OTROS SISTEMAS -->
+<!-- 8. PERMISOS POR ROL EN MÓDULO 06 -->
 <section>
-  <h2>7. Funciones incorporadas (vs Runachay / Educar Ecuador / Phidias / PowerSchool / ClassDojo / Alexia)</h2>
+  <h2>8. Visibilidad de la ficha médica/DECE por rol (módulo 06)</h2>
+  <table>
+    <thead><tr><th>Rol</th><th>Médica completa</th><th>Sólo emergencia</th><th>Psicológica</th><th>Social</th><th>Casos DECE</th></tr></thead>
+    <tbody>
+      <tr><td>SUPER_ADMIN</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>RECTOR</td><td>Auditoría</td><td>✓</td><td>—</td><td>—</td><td>Visto bueno cierre crítico</td></tr>
+      <tr><td>DECE</td><td>✓</td><td>✓</td><td>✓ (psicólogo/a)</td><td>✓ (T. social)</td><td>✓</td></tr>
+      <tr><td>NURSE (nuevo)</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>INSPECTOR</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>Apertura</td></tr>
+      <tr><td>TEACHER</td><td>—</td><td>✓ (sólo sus alumnos)</td><td>—</td><td>—</td><td>Apertura</td></tr>
+      <tr><td>GUARDIAN</td><td>✓ (sus hijos)</td><td>—</td><td>—</td><td>—</td><td>Notificación</td></tr>
+      <tr><td>STUDENT</td><td>✓ (sólo lo suyo)</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 9. INSPIRACIÓN OTROS SISTEMAS -->
+<section>
+  <h2>9. Funciones incorporadas (vs Runachay / Educar Ecuador / Phidias / PowerSchool / ClassDojo / Alexia)</h2>
   <table>
     <thead><tr><th>Función</th><th>Módulo</th><th>Tabla / Mecanismo</th></tr></thead>
     <tbody>
       <tr><td>Multi-sede / campus</td><td>01</td><td><code>campuses</code></td></tr>
       <tr><td>Calendario académico oficial</td><td>01</td><td><code>events</code></td></tr>
-      <tr><td>Horarios marco (bell schedule)</td><td>01</td><td><code>bell_schedules</code></td></tr>
-      <tr><td>Comunicados / circulares</td><td>01</td><td><code>announcements</code></td></tr>
       <tr><td>WhatsApp Cloud + multi-canal</td><td>01</td><td><code>notification_channels</code></td></tr>
-      <tr><td>DECE como rol y permisos</td><td>01</td><td>roles + permisos <code>dece.*</code></td></tr>
-      <tr><td>Carnet/credencial QR · Control biométrico</td><td>01 + §12</td><td>Servicio + webhook → <code>attendances</code></td></tr>
-      <tr><td>Importación masiva Excel</td><td>01</td><td><code>import_jobs</code></td></tr>
-      <tr><td>API pública + Webhooks</td><td>01</td><td><code>api_tokens</code> · <code>webhooks</code></td></tr>
-      <tr><td>Soporte / impersonación auditada</td><td>01</td><td><code>impersonation_logs</code> · <code>support_tickets</code></td></tr>
+      <tr><td>DECE como rol y permisos</td><td>01 + 06</td><td>roles + <code>wellbeing.*</code></td></tr>
       <tr><td>Plan SaaS / feature flags</td><td>01</td><td><code>subscription_plans</code> · <code>feature_flags</code></td></tr>
-      <tr><td>Multi-idioma (es-EC, qu, en)</td><td>01</td><td><code>users.locale</code> · <code>institutions.locale</code></td></tr>
       <tr><td>Tutor / docente guía por curso</td><td>02</td><td><code>courses.tutor_teacher_id</code></td></tr>
-      <tr><td>Especialización BGU (BI, Técnico)</td><td>02</td><td><code>specializations</code></td></tr>
-      <tr><td>NEE + adaptaciones curriculares</td><td>02 + 03</td><td><code>students.nee_*</code> · <code>didactic_unit_adaptations</code></td></tr>
+      <tr><td>NEE + adaptaciones curriculares</td><td>02 + 03</td><td><code>students.nee_*</code> · adaptaciones PUD</td></tr>
       <tr><td>Conducta literal A–E</td><td>02</td><td><code>behavior_records</code></td></tr>
       <tr><td>Recuperación pedagógica</td><td>02</td><td><code>recovery_processes</code></td></tr>
-      <tr><td>Solicitud cambio de nota auditable</td><td>02</td><td><code>grade_change_requests</code></td></tr>
-      <tr><td>Aulas / laboratorios / talleres</td><td>02</td><td><code>classrooms</code></td></tr>
-      <tr><td>Reemplazos de horario</td><td>02</td><td><code>schedule_changes</code></td></tr>
       <tr><td>Boletín firmado + QR público</td><td>02</td><td><code>report_cards.signed_hash</code></td></tr>
-      <tr><td>Certificados verificables (matrícula, conducta, promoción)</td><td>02</td><td><code>certificates</code> · QR público</td></tr>
-      <tr><td>Méritos y sanciones</td><td>02</td><td><code>merits_and_sanctions</code></td></tr>
-      <tr><td>Personal Administrativo y de Servicio (PAS)</td><td>02</td><td><code>staff</code></td></tr>
-      <tr><td>Pase entre instituciones</td><td>02</td><td><code>student_transfers</code></td></tr>
-      <tr><td>Exportación AMIE</td><td>02</td><td>job de consolidación</td></tr>
+      <tr><td>Ficha médica con cifrado columna</td><td>06</td><td><code>medical_records</code> + cast <code>encrypted</code></td></tr>
+      <tr><td>Banderas de emergencia para docente</td><td>06 → 02</td><td><code>is_emergency_visible</code></td></tr>
+      <tr><td>Atenciones de enfermería + aviso al representante</td><td>06</td><td><code>medical_attentions</code> + Job</td></tr>
+      <tr><td>Consentimiento revocable LOPDP</td><td>06</td><td><code>medical_consents</code></td></tr>
+      <tr><td>Auditoría dedicada de lectura</td><td>06</td><td><code>medical_record_access_logs</code></td></tr>
+      <tr><td>Ficha psicológica DECE</td><td>06</td><td><code>psychology_records</code></td></tr>
+      <tr><td>Informe socioeconómico</td><td>06</td><td><code>social_records</code></td></tr>
+      <tr><td>Casos DECE (bullying, deserción, vulneración)</td><td>06</td><td><code>dece_cases</code> + <code>followups</code> + <code>referrals</code></td></tr>
       <tr><td>Facturación electrónica SRI</td><td>04</td><td>integración vía <code>webhooks</code></td></tr>
     </tbody>
   </table>
@@ -356,7 +392,7 @@
 </main>
 
 <footer>
-  Generado a partir de <code>docs/00_Core_Architecture.md</code>, <code>01_Administrativo.md</code>, <code>02_Academico.md</code>, <code>03_Planeacion_Academica.md</code>, <code>04_Financiero.md</code>, <code>05_Familiar.md</code>. — v2 con módulos Administrativo y Académico ampliados.
+  Generado a partir de <code>docs/00_Core_Architecture.md</code>, <code>01_Administrativo.md</code>, <code>02_Academico.md</code>, <code>03_Planeacion_Academica.md</code>, <code>04_Financiero.md</code>, <code>05_Familiar.md</code>, <code>06_Bienestar_Estudiantil.md</code>. — v3 con módulo Bienestar Estudiantil (DECE).
 </footer>
 
 </body>
