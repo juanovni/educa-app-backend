@@ -125,13 +125,100 @@ institution_id
 ### Backend
 
 * Laravel 13
-* API REST
-* Arquitectura:
+* API REST only
+* Sin frontend
+* Sin Blade
+* JSON como única salida
+* Código en inglés dentro de la aplicación
+* Explicaciones/documentación en español
+* Controllers delgados, lógica de negocio en Services / Actions
+* Validaciones con Form Requests (`StoreRequest`, `UpdateRequest`)
+* Recursos con API Resources
+* Route Model Binding en rutas API
+* Respuestas JSON consistentes
+* HTTP status codes correctos
 
-  * Services
-  * DTOs
-  * Policies
-  * Middleware tenant
+### Desarrollo recomendado
+
+1. Migración
+   * `php artisan make:migration create_students_table --create=students`
+   * `php artisan make:migration create_academic_periods_table --create=academic_periods`
+   * Incluir `institution_id`, `timestamps`, `softDeletes` si aplica, índices y FKs.
+   * Mantener la tabla y campos en `snake_case`.
+
+2. Modelo
+   * `php artisan make:model Student`
+   * `php artisan make:model AcademicPeriod`
+   * Definir `fillable`, `casts`, relaciones y scopes.
+   * Implementar tenant scope o Global Scope para `institution_id`.
+
+3. StoreRequest
+   * `php artisan make:request StoreStudentRequest`
+   * Definir `authorize()` y `rules()` con validaciones claras.
+   * Usar reglas de validación de Laravel y mensajes personalizados si es necesario.
+
+4. UpdateRequest
+   * `php artisan make:request UpdateStudentRequest`
+   * Reutilizar reglas de store donde aplique.
+   * Ajustar validaciones para actualizar campos opcionales.
+
+5. Resource
+   * `php artisan make:resource StudentResource`
+   * Estandarizar la estructura de salida en `data`, `meta`, `message`.
+   * Evitar incluir datos sensibles o campos internos.
+
+6. Controller API
+   * `php artisan make:controller Api/V1/StudentController --api`
+   * Métodos: `index`, `show`, `store`, `update`, `destroy`.
+   * Recibir `StoreRequest` y `UpdateRequest` en `store`/`update`.
+   * Usar route model binding: `public function show(Student $student)`.
+   * Delegar lógica compleja a Services o Actions.
+
+7. rutas en `routes/api.php`
+   * Definir prefijo de versión: `Route::prefix('v1')->group(...)`.
+   * Aplicar middleware de autenticación: `auth:sanctum` o `jwt.auth`.
+   * Registrar recursos con `Route::apiResource('students', StudentController::class);`.
+
+### Respuestas JSON consistentes
+
+* `index` / `show` → `200 OK`
+* `store` → `201 Created`
+* `update` → `200 OK`
+* `destroy` → `204 No Content`
+* `validation error` → `422 Unprocessable Entity`
+* `not found` → `404 Not Found`
+
+Ejemplo de formato de respuesta:
+
+```json
+{
+  "data": {
+    "id": 1,
+    "name": "Juan Perez"
+  },
+  "message": "Student retrieved successfully"
+}
+```
+
+En caso de error:
+
+```json
+{
+  "message": "Validation failed",
+  "errors": {
+    "email": ["The email field is required."]
+  }
+}
+```
+
+### Buenas prácticas de Laravel 13
+
+* Mantener los controllers ligeros y enfocados en orquestar la solicitud.
+* Colocar la validación en Form Requests.
+* Utilizar Resources para serialización.
+* Evitar lógica de negocio en las rutas y vistas.
+* Usar namespacing y versión de API.
+* Registrar las rutas en `routes/api.php` con `Route::apiResource`.
 
 ---
 
