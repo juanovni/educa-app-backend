@@ -8,7 +8,7 @@ Desarrollar un sistema académico integral tipo SaaS, multi-institución (multi-
 
 ## 2. MODELO MULTI-TENANT
 
-El sistema implementará un modelo **multi-tenant con base de datos compartida (Shared DB)**.
+El sistema implementará un modelo **multi-tenant con base de datos compartida (Shared DB)** y aislamiento de triple capa.
 
 ### Características:
 
@@ -16,7 +16,7 @@ El sistema implementará un modelo **multi-tenant con base de datos compartida (
 * Cada registro estará asociado a:
 
   * `institution_id`
-* Aislamiento lógico de datos garantizado
+* Aislamiento lógico de datos garantizado por aplicación y base de datos
 
 ---
 
@@ -33,23 +33,47 @@ El sistema implementará un modelo **multi-tenant con base de datos compartida (
 
 ### Implementación técnica:
 
+#### Aislamiento de triple capa
+
+1. **Capa de Aplicación (Laravel Global Scopes)**
+   * Filtrado automático por `institution_id`.
+   * Services, Policies y Form Requests deben resolver permisos contra la institución activa.
+
+2. **Capa de Base de Datos (PostgreSQL RLS)**
+   * Activar **Row-Level Security** en todas las tablas tenant-scoped.
+   * Cada conexión debe setear el contexto:
+
+```sql
+SET app.current_institution_id = 'uuid';
+```
+
+   * Las políticas de base de datos deben impedir acceso a registros de otros tenants aunque una query omita el Global Scope.
+
+3. **Capa de Cifrado (Tenant-Specific Keys)**
+   * Cada institución tendrá su propia clave de cifrado, almacenada en KMS o servicio equivalente.
+   * Datos sensibles, como diagnósticos, bitácoras DECE, evidencias médicas y configuraciones privadas, se cifran con la clave del tenant.
+   * La clave global de la aplicación no debe usarse para cifrar datos sensibles de estudiantes.
+
 #### Global Scope (Laravel)
 
 * Aplicar automáticamente:
 
 ```php
-where('institution_id', auth()->user()->institution_id)
+where('institution_id', tenant()->id)
 ```
 
 #### Middleware Tenant
 
-* Detecta institución del usuario
-* Inyecta contexto global
+* Detecta la institución activa del usuario.
+* Valida que el usuario tenga membresía vigente en esa institución.
+* Inyecta contexto global en Laravel y en PostgreSQL mediante `app.current_institution_id`.
 
 #### Seguridad
 
 * Evitar queries sin scope
 * Validación en Services y Policies
+* Pruebas automatizadas de fuga entre tenants
+* RLS obligatorio en producción para tablas con `institution_id`
 
 ---
 
@@ -109,6 +133,13 @@ Esta evaluación se basa en el contenido actual del documento. Si se requieren a
 
 ## 3. REGLAS DE NEGOCIO
 
+### Identidad y membresía
+
+* **Identity Provider (SSO):** `users` representa una identidad única global del sistema. Un email/password existe una sola vez.
+* **Membership por institución:** el acceso operativo se define mediante membresías en `institution_user` o tablas equivalentes.
+* **Tenant Switcher:** un usuario con membresía en varias instituciones, especialmente docentes, puede cambiar de contexto.
+* La sesión siempre opera sobre **un solo `institution_id` activo** a la vez.
+
 * Usuarios con rol:
 
   * STUDENT → 1 institución
@@ -122,6 +153,7 @@ Esta evaluación se basa en el contenido actual del documento. Si se requieren a
 * SUPER ADMIN:
 
   * Acceso global
+  * Debe justificar impersonación o acceso a contexto institucional
 
 ---
 
@@ -293,6 +325,19 @@ En caso de error:
 * Tokens revocables
 * Policies por institución
 * Logs de auditoría
+* **Defensa en profundidad:** Global Scope + PostgreSQL RLS + cifrado por tenant para datos sensibles.
+
+### 7.1 Política de archivos privados (LOPDP)
+
+* **Prohibición de URLs públicas:** ningún archivo académico, médico, DECE, disciplinario o financiero sensible será accesible vía `public/storage`.
+* **Storage privado:** los archivos se almacenan en discos privados locales o buckets privados S3 compatibles.
+* **Proxy Controller:** todo acceso a archivos pasa por un controlador que valida:
+  * Sesión activa en el `institution_id` correcto.
+  * Policy de Laravel para el recurso asociado.
+  * Consentimiento LOPDP vigente del padre, representante o titular cuando aplique.
+  * Registro de auditoría de descarga con usuario, IP, user agent, archivo, fecha y motivo.
+* **Signed URLs:** para alta escala se podrán emitir URLs temporales firmadas con expiración máxima de 60 segundos, solo después de pasar las validaciones del Proxy Controller.
+* **Cifrado:** documentos con datos sensibles deben cifrarse con la clave del tenant antes de persistirse.
 
 ---
 
@@ -323,6 +368,8 @@ Este sistema está diseñado como un SaaS educativo listo para escalar a múltip
 > * PK `id BIGSERIAL`, FKs `*_id BIGINT`, `timestamps` (`created_at`, `updated_at`), `deleted_at` (soft delete) donde aplica.
 > * Toda tabla tenant incluye `institution_id` con índice obligatorio.
 > * Índices compuestos `(institution_id, <col>)` y `UNIQUE` por tenant.
+> * RLS obligatorio en tablas tenant-scoped, usando `app.current_institution_id`.
+> * Datos sensibles cifrados con claves por institución.
 > * Tipos `ENUM` mediante `CHECK` o tablas catálogo.
 > * `ON DELETE RESTRICT` por defecto, `CASCADE` solo en pivotes.
 > * Auditoría con `created_by`, `updated_by`.
@@ -393,7 +440,7 @@ Este sistema está diseñado como un SaaS educativo listo para escalar a múltip
 
 | # | Módulo | Depende de | Entidades clave a crear | Justificación |
 |---|---|---|---|---|
-| 1 | **00 Core / Multi-tenant** | — | `institutions`, middleware tenant, Global Scope, `audit_logs` | Base sin la cual nada funciona |
+| 1 | **00 Core / Multi-tenant** | — | `institutions`, middleware tenant, Global Scope, PostgreSQL RLS, `audit_logs` | Base sin la cual nada funciona |
 | 2 | **01 Administrativo** | Core | `users`, `institution_user`, Spatie `roles`/`permissions`, sesiones únicas | Habilita autenticación y gobernanza |
 | 3 | **02 Académico** | 01 | `academic_periods`, `levels`, `grades`, `courses`, `subjects`, `students`, `teachers`, `enrollments` | Núcleo del negocio educativo |
 | 4 | **03 Planeación Académica** | 02 (docentes, materias, cursos, períodos) | `academic_plans`, `lesson_plans`, `tasks`, `evaluations`, `rubrics` | Requiere que existan asignaciones docente-materia-curso |
@@ -414,12 +461,12 @@ Core ─► Administrativo ─► Académico ─┬─► Planeación
 
 | Módulo nuevo | Módulo impactado | Tipo de impacto | Acciones requeridas |
 |---|---|---|---|
-| **01 Administrativo** | 00 Core | Estructural | Añadir `institution_id` en todas las tablas core; activar Global Scope; configurar Spatie con scope tenant |
+| **01 Administrativo** | 00 Core | Estructural | Añadir `institution_id` en todas las tablas core; activar Global Scope; configurar Spatie con scope tenant; setear `app.current_institution_id` |
 | **02 Académico** | 01 Administrativo | Extensión de `users` | Crear perfiles `students`/`teachers` ligados a `users`; pivote `institution_user` para docentes multi-institución; nuevas Policies |
-| **02 Académico** | 00 Core | Middleware | Reforzar middleware tenant en endpoints académicos; índices `(institution_id, …)` |
+| **02 Académico** | 00 Core | Middleware | Reforzar middleware tenant en endpoints académicos; índices `(institution_id, …)`; políticas RLS por tabla |
 | **03 Planeación** | 02 Académico | Dependencia fuerte | FKs a `teachers`, `subjects`, `courses`, `academic_periods`; validación: planificación solo si existe asignación `teacher_subject` |
 | **03 Planeación** | 01 Administrativo | Permisos | Nuevos permisos Spatie (`plans.create`, `tasks.grade`, etc.); roles TEACHER ampliados |
-| **04 Financiero** | 02 Académico | Bloqueante de acceso | Regla "sin matrícula activa no hay acceso académico" → middleware que valida `enrollments.status = active` y saldo en `invoices` |
+| **04 Financiero** | 02 Académico / 05 Familiar | Restricción legal limitada | La mora no bloquea clases ni exámenes; sólo puede restringir visualización de boletines parciales en portal familiar |
 | **04 Financiero** | 01 Administrativo | Roles nuevos | Rol CAJERO/TESORERÍA, permisos de cobro, auditoría obligatoria de `payments` |
 | **04 Financiero** | 00 Core | Transaccionalidad | Forzar `DB::transaction` en pagos/asignaciones; logs de auditoría reforzados |
 | **05 Familiar** | 01 Administrativo | Nuevo tipo de usuario | Rol GUARDIAN/PARENT; flujo de invitación y vinculación con `students` |
@@ -649,5 +696,3 @@ internal_regulations:
 | **03 Planeación** | Tareas/evaluaciones | Si el estudiante está `excused` en la fecha, la tarea no penaliza por entrega tardía dentro de los días justificados |
 | **05 Familiar** | Nuevo flujo | Ver resumen, subir justificaciones, aceptar reglamento, recibir alertas |
 | **04 Financiero** | Sin impacto directo | — |
-
-

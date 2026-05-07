@@ -17,6 +17,8 @@ Centralizar la información clínica y de bienestar del estudiante de forma **se
 - Consentimientos firmados por el representante.
 - Visibilidad de emergencia para el docente (sólo banderas críticas).
 - Auditoría reforzada de acceso a la ficha.
+- Protocolo **Break the Glass** para accesos excepcionales a casos críticos no asignados.
+- Captura rápida de evidencia desde dispositivos móviles con custodia digital.
 - (Ampliable) ficha psicológica, trabajo social, seguimiento de casos DECE.
 
 ## 3. Principios de protección de datos
@@ -25,19 +27,22 @@ Centralizar la información clínica y de bienestar del estudiante de forma **se
 |-----------|----------------|
 | Minimización | Se almacena sólo lo clínicamente necesario |
 | Consentimiento | `medical_consents` versionado y revocable |
-| Cifrado | Cast `encrypted` Laravel + clave `APP_KEY` rotable + columnas TEXT |
-| Acceso justificado | `medical_record_access_logs` registra **cada lectura** con motivo |
+| Cifrado | Cifrado a nivel de campo con clave tenant-specific (§00); diagnósticos, intervenciones y evidencias se almacenan cifrados |
+| Acceso justificado | `medical_record_access_logs` y `sensitive_access_logs` registran **cada lectura** con motivo |
+| Break the Glass | Acceso excepcional con justificación obligatoria y notificación inmediata al DPO institucional |
+| Custodia digital | Evidencias con declaración jurada, hash, origen y cadena de custodia |
 | Mínimo privilegio | Permisos `wellbeing.medical.*` separados; docente sólo ve banderas de emergencia |
 | Trazabilidad | Hereda `audit_logs` (§00) y suma log dedicado |
 | Retención | Job de anonimización/purga al egresar (configurable por institución) |
 | Exclusión | **No se exporta** a AMIE, boletines ni certificados |
+| Resource masking | API Resources separados por sensibilidad; DECE nunca se mezcla con Resources académicos |
 
 ## 4. Ubicación en la arquitectura
 
 - **Módulo nuevo independiente**, no se mezcla con Académico ni Administrativo.
 - Hereda multi-tenant del `00 Core` (`institution_id` en todas las tablas).
 - Se relaciona con `students` (`02 Académico`) por FK.
-- Roles consumidores: **DECE, NURSE (nuevo), RECTOR (lectura agregada), GUARDIAN (sólo su hijo), STUDENT (sólo lo suyo)**.
+- Roles consumidores: **DECE, NURSE (nuevo), RECTOR (lectura agregada y Break the Glass justificado), GUARDIAN (sólo su hijo), STUDENT (sólo lo suyo)**.
 
 ## 5. Roles y permisos
 
@@ -47,10 +52,11 @@ Añadir al catálogo de `01 Administrativo §5`:
 |-----|----------------|
 | `DECE` | `wellbeing.medical.view`, `wellbeing.medical.edit`, `wellbeing.psychology.*`, `wellbeing.case.*` |
 | `NURSE` | `wellbeing.medical.view`, `wellbeing.medical.edit`, `wellbeing.attention.create` |
-| `TEACHER` | `wellbeing.medical.emergency_view` (sólo flags `is_emergency_visible=true` de sus alumnos) |
+| `TEACHER` | `wellbeing.medical.emergency_view` (sólo flags `is_emergency_visible=true` de sus alumnos), `wellbeing.evidence.quick_capture` |
 | `GUARDIAN` | `wellbeing.medical.view_own_children` |
 | `STUDENT` | `wellbeing.medical.view_self` |
-| `RECTOR` / `INSPECTOR` | `wellbeing.medical.emergency_view` (todos los estudiantes del campus) |
+| `RECTOR` / `INSPECTOR` | `wellbeing.medical.emergency_view` (todos los estudiantes del campus), `wellbeing.break_glass.request` |
+| `DPO` | `wellbeing.audit.read`, `wellbeing.break_glass.notify`, `wellbeing.custody.review` |
 
 ## 6. Modelo de datos
 
@@ -181,7 +187,7 @@ Constraints:
 
 ### 6.8 `psychology_records` — Ficha psicológica (1 : 1 con `students`)
 
-> Acceso restringido: **sólo DECE psicólogo/a + RECTOR (lectura agregada)**. Nunca docentes.
+> Acceso restringido: **sólo DECE psicólogo/a asignado/a**. El RECTOR accede a métricas agregadas; el detalle individual requiere Break the Glass justificado. Nunca docentes.
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
@@ -203,6 +209,11 @@ Constraints:
 | `general_observations` | TEXT **encrypted** | |
 | `created_by` / `updated_by` | FK users | DECE psicólogo/a |
 | `created_at` / `updated_at` / `deleted_at` | TIMESTAMP | soft-delete |
+
+Constraints:
+- `UNIQUE (student_id)` ⇒ relación 1 : 1 estricta.
+- `INDEX (institution_id, student_id)`.
+- Acceso por defecto sólo al psicólogo/a DECE asignado/a o responsable institucional definido por Policy.
 
 ### 6.9 `social_records` — Informe socioeconómico (Trabajo Social)
 
@@ -247,6 +258,7 @@ Constraints:
 Constraints:
 - `INDEX (institution_id, status)` para tablero DECE.
 - `INDEX (student_id, opened_at)`.
+- Casos `confidentiality_level = high|maximum` sólo son visibles para `assigned_to_user_id`, DECE autorizado y accesos Break the Glass auditados.
 
 ### 6.11 `dece_case_followups` — Bitácora de intervenciones
 
@@ -277,6 +289,62 @@ Constraints:
 | `response_received_at` | DATE NULL | |
 | `outcome` | TEXT **encrypted** | |
 
+### 6.13 `sensitive_access_logs` — Accesos sensibles y Break the Glass
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `id` | BIGSERIAL PK | particionada por mes |
+| `institution_id` | FK | |
+| `resource_type` | VARCHAR(120) | `psychology_record`, `dece_case`, `medical_record`, etc. |
+| `resource_id` | BIGINT | |
+| `accessed_by_user_id` | FK users | |
+| `assigned_user_id` | FK users NULL | Responsable original del caso/ficha |
+| `accessed_at` | TIMESTAMP | |
+| `access_type` | ENUM (`view`,`edit`,`export`,`download`,`break_glass`) | |
+| `reason` | VARCHAR(500) | Justificación obligatoria |
+| `is_break_glass` | BOOLEAN DEFAULT false | Acceso excepcional |
+| `dpo_notified_at` | TIMESTAMP NULL | Notificación al DPO |
+| `notification_id` | FK notifications NULL | Trazabilidad con §01 |
+| `ip_address` | INET | |
+| `user_agent` | VARCHAR(255) | |
+
+### 6.14 `dece_evidence_items` — Evidencia y custodia digital
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `id` | BIGSERIAL PK | |
+| `institution_id` | FK | |
+| `dece_case_id` | FK NULL | Caso asociado si ya existe |
+| `student_id` | FK students | |
+| `captured_by_user_id` | FK users | Docente/DECE/Inspector |
+| `captured_at` | TIMESTAMP | |
+| `capture_mode` | ENUM (`quick_mobile`,`formal_upload`,`external_referral`) | |
+| `evidence_type` | ENUM (`image`,`pdf`,`audio`,`video`,`document`,`other`) | |
+| `file_path` | TEXT | Storage privado cifrado |
+| `file_hash` | VARCHAR(128) | SHA-256 del archivo original |
+| `watermarked_file_path` | TEXT NULL | Copia generada para descarga |
+| `description` | TEXT **encrypted** | Contexto oficial de la evidencia |
+| `custody_declaration_accepted` | BOOLEAN | Declaración jurada obligatoria |
+| `custody_declaration_text` | TEXT | Texto aceptado al subir evidencia |
+| `device_deleted_confirmed` | BOOLEAN | Confirmación de eliminación del dispositivo personal |
+| `ip_address` | INET | |
+| `user_agent` | VARCHAR(255) | |
+| `created_at` | TIMESTAMP | |
+
+### 6.15 `dece_evidence_access_logs` — Descargas con marca de agua
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `id` | BIGSERIAL PK | |
+| `institution_id` | FK | |
+| `evidence_item_id` | FK | |
+| `downloaded_by_user_id` | FK users | |
+| `downloaded_at` | TIMESTAMP | |
+| `watermark_text` | TEXT | Usuario, institución, fecha, IP y propósito |
+| `reason` | VARCHAR(500) | Motivo de descarga |
+| `ip_address` | INET | |
+| `user_agent` | VARCHAR(255) | |
+
 ---
 
 ## 7. Reglas de negocio
@@ -288,7 +356,14 @@ Constraints:
 5. **Auditoría no opcional**: todo `view_full` exige `reason` no vacío; sin razón ⇒ 422.
 6. **Egreso del estudiante**: tras N meses configurables (default 24), Job anonimiza la ficha (hash de PII) o la purga según política institucional.
 7. **No exportar**: la ficha médica nunca aparece en boletines, certificados, AMIE ni endpoints públicos con QR.
-8. **Cifrado**: campos marcados **encrypted** usan `protected $casts = ['campo' => 'encrypted']`. Backup de DB exige clave separada.
+8. **Cifrado**: campos marcados **encrypted** usan cifrado a nivel de campo con clave del tenant. Backup de DB exige clave separada.
+9. **Break the Glass**: casos de vulneración de derechos y fichas psicológicas están restringidos al profesional asignado. Si un usuario autorizado, como Rector o Inspector, necesita acceder a un recurso no asignado, debe enviar justificación obligatoria y se registra `is_break_glass = true`.
+10. **Notificación al DPO**: todo acceso Break the Glass envía notificación inmediata al DPO activo de la institución y deja referencia en `sensitive_access_logs.notification_id`.
+11. **Captura rápida móvil**: docentes e inspectores pueden crear evidencia preliminar desde móvil con `capture_mode = quick_mobile`, pero no pueden ver el expediente completo del caso salvo asignación o Break the Glass.
+12. **Declaración jurada de custodia digital**: al subir evidencia, el usuario debe aceptar explícitamente: "Certifico que esta imagen se usará solo para fines oficiales y ha sido eliminada de mi dispositivo personal". Sin aceptación ⇒ 422.
+13. **Watermarking obligatorio**: toda descarga de documento o imagen DECE genera copia con marca de agua dinámica: usuario, rol, institución, fecha/hora, IP, propósito y código del caso.
+14. **Resource masking**: `MedicalRecordResource`, `MedicalEmergencyResource`, `PsychologyRecordResource`, `DeceCaseResource`, `DeceCaseSensitiveResource` y `EvidenceResource` son separados. Ningún Resource académico debe serializar campos DECE completos.
+15. **Endpoints por sensibilidad**: las rutas médicas, psicológicas, casos DECE y evidencia viven bajo prefijos separados y middleware específico; no se exponen desde endpoints académicos genéricos de estudiantes.
 
 ---
 
@@ -307,20 +382,28 @@ GET    /api/medical-records/{id}/access-logs     → RECTOR (auditoría)
 # Ficha psicológica / social
 GET    /api/students/{id}/psychology-record      → DECE psicólogo/a
 PUT    /api/students/{id}/psychology-record      → DECE psicólogo/a
+POST   /api/students/{id}/psychology-record/break-glass → RECTOR/INSPECTOR con justificación + notificación DPO
 GET    /api/students/{id}/social-record          → DECE trabajador/a social
 PUT    /api/students/{id}/social-record          → DECE trabajador/a social
 
 # Casos DECE
-GET    /api/dece/cases                           → DECE/RECTOR (filtrable por estado)
+GET    /api/dece/cases                           → DECE/RECTOR (listado resumido; campos sensibles enmascarados)
 POST   /api/dece/cases                           → DECE/INSPECTOR/TEACHER (apertura)
-GET    /api/dece/cases/{id}                      → asignado/a + RECTOR
+GET    /api/dece/cases/{id}                      → DECE asignado/a o usuario autorizado por Policy
 PATCH  /api/dece/cases/{id}                      → DECE responsable
+POST   /api/dece/cases/{id}/break-glass          → usuario autorizado con justificación + notificación DPO
 POST   /api/dece/cases/{id}/followups            → DECE responsable
 POST   /api/dece/cases/{id}/referrals            → DECE responsable
 POST   /api/dece/cases/{id}/close                → DECE responsable + visto bueno RECTOR si severity=critical
+
+# Evidencia y custodia
+POST   /api/dece/evidence/quick-capture          → TEACHER/INSPECTOR/DECE desde móvil
+POST   /api/dece/cases/{id}/evidence             → DECE responsable
+GET    /api/dece/evidence/{id}/download          → marca de agua + auditoría
+GET    /api/dece/evidence/{id}/custody           → DECE/DPO/RECTOR autorizado
 ```
 
-Todas pasan por `MedicalRecordPolicy` / `DeceCasePolicy` + `EnsureMedicalConsent` middleware.
+Todas pasan por `MedicalRecordPolicy` / `DeceCasePolicy` + `EnsureMedicalConsent` middleware. Las rutas Break the Glass usan además `EnsureBreakGlassJustification` y `NotifyDpoOnSensitiveAccess`. Las descargas usan `ApplyDynamicWatermark`.
 
 ---
 
@@ -329,8 +412,8 @@ Todas pasan por `MedicalRecordPolicy` / `DeceCasePolicy` + `EnsureMedicalConsent
 | Módulo | Integración |
 |--------|-------------|
 | `00 Core` | `institution_id`, sesión única, audit_logs base |
-| `01 Administrativo` | Roles DECE/NURSE; notificaciones a representante; calendario para chequeos |
-| `02 Académico` | FK `student_id`; alimenta panel docente con flags de emergencia; se enlaza con `students.nee_*` para discapacidad |
+| `01 Administrativo` | Roles DECE/NURSE/DPO; notificaciones a representante y DPO; calendario para chequeos; read-logging forense |
+| `02 Académico` | FK `student_id`; alimenta panel docente sólo con flags de emergencia; nunca serializa Resources DECE completos |
 | `03 Planeación` | Adaptaciones curriculares pueden derivar de ficha médica/psicológica (NEE) |
 | `05 Familiar` | Representante firma consentimientos, recibe notificaciones, ve la ficha de su hijo |
 
@@ -342,6 +425,12 @@ Todas pasan por `MedicalRecordPolicy` / `DeceCasePolicy` + `EnsureMedicalConsent
 - `MedicalAttentionRegistered` → dispara `NotifyGuardianAttention`
 - `MedicalConsentGranted`, `MedicalConsentRevoked`
 - `MedicalRecordAccessed` (siempre)
+- `SensitiveResourceAccessed`
+- `BreakGlassAccessRequested` → dispara `NotifyDpoBreakGlassAccess`
+- `BreakGlassAccessGranted`
+- `DeceEvidenceCaptured`
+- `DeceEvidenceDownloaded` → aplica watermark y registra custodia
+- `CustodyDeclarationAccepted`
 
 ## 11. Seeders
 
@@ -354,8 +443,11 @@ Todas pasan por `MedicalRecordPolicy` / `DeceCasePolicy` + `EnsureMedicalConsent
 |--------|-------|
 | Nuevos roles `NURSE`, permisos `wellbeing.*` | `01 Administrativo §5` |
 | Nuevo canal `notification_templates`: `medical_attention_notice` | `01` |
+| Nuevo canal `notification_templates`: `dpo_break_glass_notice` | `01` |
 | Sección "Banderas de salud" en panel de docente del aula | `02 Académico §5` |
+| Captura rápida de evidencia desde panel móvil docente | `02 Académico` / app móvil |
 | Bandera `consent_required` en wizard paso 9 (reglamento) | `01 §6` |
+| DPO activo requerido para módulos sensibles y notificaciones Break the Glass | `01 Administrativo §8.2` |
 | Política de retención y purga | `00 Core §10` (jobs de mantenimiento) |
 
 ---
@@ -366,3 +458,5 @@ Todas pasan por `MedicalRecordPolicy` / `DeceCasePolicy` + `EnsureMedicalConsent
 - MinEduc — Modelo de Funcionamiento de los DECE.
 - MSP — Ficha de Salud Escolar.
 - En backup y exportes, los campos cifrados deben permanecer cifrados (no descifrar en dumps SQL).
+- Evidencia DECE descargada debe llevar marca de agua dinámica y motivo de descarga, incluso para usuarios internos.
+- La declaración jurada de custodia digital es obligatoria para evidencia subida desde dispositivos personales.
