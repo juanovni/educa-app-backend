@@ -1,0 +1,148 @@
+# SaaS Educativo Ecuador - Protocolo de Desarrollo (Laravel 13)
+
+## 1. Filosofia de Arquitectura
+
+- **API First:** Laravel 13 API REST only. Prohibido usar Blade, vistas server-side o cualquier implementacion de frontend dentro del backend.
+- **JSON Only:** Toda salida del sistema debe ser JSON. No retornar HTML desde controladores API.
+- **Service Pattern Obligatorio:** Los controllers son delgados y delegan la logica de negocio en `App\Services\{Module}\{Entity}Service.php` o Actions equivalentes cuando el caso lo amerite.
+- **Shared DB Multi-Tenant:** Todas las instituciones comparten PostgreSQL, pero todo registro institucional debe estar blindado por `institution_id` UUID.
+- **Defensa en Profundidad:** Global Scope + middleware `tenant.context` + PostgreSQL RLS obligatorio para tablas tenant-scoped.
+- **Identidad Centralizada:** `users` representa la identidad global. El acceso operativo por institucion vive en `memberships` o tablas de perfil/relacion especificas.
+- **Codigo Limpio:** Codigo en ingles: clases, metodos, variables, migraciones, columnas, eventos. Explicaciones, documentacion funcional y mensajes al usuario en espanol.
+- **KISS:** No introducir patrones, capas o abstracciones que el proyecto no necesite hoy.
+
+## 2. Flujo Estricto de Creacion por Entidad
+
+Cuando se solicite un nuevo modulo o entidad, generar los artefactos en este orden, precedidos por el comando `php artisan` correspondiente cuando aplique.
+
+### A. Capa de Datos
+
+1. **Migration**
+   - PK: `id` UUID.
+   - FK tenant: `institution_id` UUID indexada en toda tabla institucional.
+   - Campos en `snake_case`.
+   - Incluir `timestamps()` y `softDeletes()` cuando haya retencion legal, auditoria o recuperacion funcional.
+   - Definir FKs, indices compuestos por tenant y restricciones `unique` considerando `institution_id`.
+   - Archivos/documentos deben guardar rutas a storage privado, no URLs publicas.
+
+2. **Model**
+   - Usar trait `HasTenantScope` en modelos tenant-scoped.
+   - Definir `$fillable`, `$casts` y relaciones (`belongsTo`, `hasMany`, `belongsToMany`).
+   - Castear JSON, fechas, enums y campos cifrados cuando aplique.
+   - Nunca consultar modelos tenant-scoped desde controllers sin pasar por Service/Policy.
+
+### B. Capa de Validacion y Transformacion
+
+3. **StoreRequest y UpdateRequest**
+   - Validaciones estrictas con `authorize()` y `rules()`.
+   - `UpdateRequest` debe soportar actualizaciones parciales tipo PATCH.
+   - Reglas de unicidad deben estar acotadas por `institution_id` cuando aplique.
+   - Validar permisos contra `membership_id` e institucion activa, no solo contra `user_id`.
+
+4. **API Resource**
+   - Transformar toda salida de API.
+   - No exponer campos internos innecesarios de BD, rutas privadas, hashes, tokens, claves, datos cifrados crudos ni datos sensibles por defecto.
+   - Usar Resources separados para datos publicos, academicos, financieros y sensibles.
+
+### C. Capa de Logica
+
+5. **Service Class**
+   - Ubicacion: `app/Services/{ModuleName}/{Entity}Service.php`.
+   - Responsabilidad: CRUD, reglas de negocio, transacciones, eventos, auditoria y logica legal SRI/MinEduc/LOPDP.
+   - Lanzar `BusinessException` con codigos de error claros y mensajes en espanol.
+   - Usar transacciones DB para flujos financieros, matricula, firma, promocion, cambios de notas y consentimientos.
+
+### D. Capa de Entrada y Rutas
+
+6. **Controller API**
+   - Ubicacion: `app/Http/Controllers/Api/V1/{Entity}Controller.php`.
+   - Thin Controller: inyectar Service en constructor.
+   - Metodos REST: `index`, `store`, `show`, `update`, `destroy`.
+   - Usar Route Model Binding, Policies y API Resources.
+
+7. **Routes**
+   - Rutas en `routes/api.php`.
+   - Agrupar por `prefix('v1')`.
+   - Middleware obligatorio: `auth:sanctum` y `tenant.context` en endpoints tenant-scoped.
+   - Usar nombres de rutas y `apiResource` cuando sea razonable.
+
+### E. Seguridad y Calidad
+
+8. **Feature Test**
+   - Ubicacion: `tests/Feature/Api/V1/{Entity}Test.php`.
+   - Prueba obligatoria de aislamiento: crear instituciones A y B; un usuario de A debe recibir `403` o `404` al intentar acceder a un recurso de B.
+   - Cubrir happy path, validacion `422`, no autenticado `401`, no autorizado `403`, no encontrado `404`.
+
+## 3. Estandares de Respuesta JSON
+
+- **Success 200/201:** `{"data": {...}, "message": "..."}`.
+- **Index con paginacion:** `{"data": [...], "meta": {...}, "message": "..."}`.
+- **Error 4xx/5xx:** `{"message": "...", "errors": {...}}`.
+- **DELETE exitoso:** `204 No Content`, sin cuerpo.
+- **Status codes:**
+  - `200 OK` para lectura/actualizacion exitosa.
+  - `201 Created` para POST.
+  - `204 No Content` para DELETE.
+  - `401 Unauthorized` si no hay autenticacion.
+  - `403 Forbidden` para permisos o violaciones de tenant.
+  - `404 Not Found` cuando el recurso no existe o debe ocultarse por aislamiento.
+  - `422 Unprocessable Entity` para validacion.
+
+## 4. Multi-Tenant y Seguridad Obligatoria
+
+- Toda tabla institucional debe incluir `institution_id` UUID.
+- Todo modelo tenant-scoped debe usar `HasTenantScope`.
+- El middleware `tenant.context` debe resolver `institution_id` y `membership_id` activos.
+- Cada request autenticado debe setear el contexto PostgreSQL: `app.current_institution_id`.
+- RLS es obligatorio en produccion para tablas con `institution_id`.
+- Prohibidas queries sin filtro tenant o sin Policy/Service que valide pertenencia.
+- SUPER_ADMIN puede operar sin tenant solo en rutas globales; impersonacion o acceso institucional requiere motivo y auditoria.
+- STUDENT, TEACHER y GUARDIAN deben mantener una sola sesion activa cuando aplique la politica del modulo.
+
+## 5. Normativa Ecuador: SRI, MinEduc y LOPDP
+
+- **Identidad:** Validar cedula/RUC ecuatorianos con algoritmo de Modulo 10 cuando el tipo de documento lo requiera.
+- **RUC:** Validar 13 digitos, terminacion `001` y reglas para persona natural, juridica y entidad publica.
+- **Normalizacion:** Guardar documentos sin guiones ni espacios.
+- **SRI:** Facturacion electronica con XML firmado, RIDE, clave de acceso, autorizacion, notas de credito y retenciones cuando aplique.
+- **Financiero:** La mora no puede bloquear clases, examenes, registro de calificaciones ni atencion academica. Solo puede restringir boletines/reportes descargables segun politica institucional auditada.
+- **Familiar:** Diferenciar Representante Legal, Responsable Economico y contactos de emergencia/recogida.
+- **Asistencia:** Justificaciones permitidas solo dentro de 48 horas segun reglamento MinEduc, salvo excepcion institucional auditada.
+- **LOPDP:** Datos de menores, salud, DECE, psicologia, evidencias y documentos privados requieren minimizacion, finalidad, consentimiento, cifrado, storage privado y auditoria.
+- **Consentimientos:** Deben ser versionados, revocables y auditables. Uso de imagen, salidas, transporte, salud y DECE no deben mezclarse sin finalidad clara.
+
+## 6. Politica de Archivos Privados
+
+- Nunca usar disco `public` para documentos institucionales o datos de menores.
+- Usar disco `private` o S3 compatible con visibilidad privada.
+- Descargas mediante Controller que valide autenticacion, tenant, permisos y registre auditoria.
+- URLs firmadas temporales solo cuando aplique, con expiracion maxima de 5 minutos.
+- Nombres fisicos de archivos con UUID/hash, nunca nombres descriptivos de estudiantes o casos.
+- Facturas XML/RIDE, boletines, certificados, evidencias, documentos DECE, fichas medicas y fotos de menores viven en storage privado.
+
+## 7. Tratamiento de Datos Especiales: DECE y Salud
+
+- Diagnosticos, condiciones medicas, discapacidad, medicacion, psicologia, trabajo social, casos DECE y evidencias son datos de categoria especial bajo LOPDP.
+- Cifrar campo a campo con clave tenant-specific cuando aplique.
+- No mezclar Resources academicos con Resources de Bienestar Estudiantil.
+- Docentes solo ven flags minimos como `is_emergency_visible`, nunca diagnosticos ni bitacoras.
+- Cada lectura completa de datos sensibles debe registrar `medical_record_access_logs` o `sensitive_access_logs` con motivo, usuario, IP, user agent y recurso.
+- Accesos excepcionales deben usar protocolo Break the Glass, justificacion obligatoria y notificacion al DPO institucional.
+- Datos sensibles no se exportan a AMIE, boletines ni certificados publicos.
+
+## 8. Reglas por Modulo
+
+- **00 Core:** Shared DB, `institution_id`, RLS, auditoria particionada, claves por tenant y pruebas de fuga entre tenants.
+- **01 Administrativo:** SSO en `users`, contexto operativo en `memberships`, roles Spatie, DPO, consent templates, firma electronica, notificaciones, calendario, plan SaaS y feature flags.
+- **02 Academico:** Matricula, estudiantes, docentes, horarios, calificaciones, conducta, promocion, certificados QR y reportes MinEduc. La matricula activa habilita operacion academica; la mora financiera posterior no debe bloquear clases/evaluaciones.
+- **03 Planeacion:** PCI aprobado antes de PCA; PCA aprobado antes de PUD; trazabilidad con DCD, criterios e indicadores del catalogo MinEduc global.
+- **04 Financiero:** `fee_concepts`, `invoices`, `invoice_items`, `payments`, `payment_allocations`, `payment_agreements`, `scholarships`, `sri_electronic_documents`. Usar transacciones y auditoria.
+- **05 Familiar:** `guardian_profiles`, `guardian_student`, `financial_tax_data`, `student_authorizations`, `family_units`. Portal con boletines, asistencia, tareas, facturas XML/RIDE, pagos, autorizaciones y citas.
+- **06 Bienestar:** `medical_records`, `medical_conditions`, `medical_allergies`, `medical_medications`, `medical_attentions`, `psychology_records`, `social_records`, `dece_cases`, `dece_case_followups`, `dece_case_referrals`, logs sensibles y evidencias.
+
+## 9. Mejoras Continuas
+
+- Si detectas una mejora real en relacion de tablas, seguridad, cumplimiento legal o aislamiento tenant, mencionarla antes de codificar cuando cambie el diseno solicitado.
+- No detener implementaciones por micro-mejoras obvias; aplicar ajustes pequenos y consistentes con el patron del proyecto.
+- Preferir soluciones simples, auditables y alineadas al codigo existente.
+- No duplicar logica de validacion ecuatoriana; proponer `EcuadorianIdRule` o Service compartido.
