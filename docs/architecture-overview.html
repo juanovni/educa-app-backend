@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Educa-App · Modelo Visual de Módulos (v3)</title>
+<title>Educa-App · Modelo Visual de Módulos (v3.2)</title>
 <style>
   :root{
     --bg:#0f172a; --bg2:#1e293b; --panel:#111827; --border:#334155;
@@ -92,7 +92,7 @@
 <body>
 
 <header>
-  <h1>Educa-App · Modelo Visual del Sistema Académico <span style="font-size:12px;color:var(--muted)">v3.1</span></h1>
+  <h1>Educa-App · Modelo Visual del Sistema Académico <span style="font-size:12px;color:var(--muted)">v3.2</span></h1>
   <p>Vista integrada de los módulos definidos en <code>docs/00–06</code> · multi-tenant · Laravel 13 · PostgreSQL · alineado a MinEduc, MSP y LOPDP Ecuador · con evaluación legal y arquitectura tecnológica.</p>
 </header>
 
@@ -116,11 +116,11 @@
   <div class="map">
     <div class="node n-core">
       <h3>00 · Core / Multi-Tenant</h3>
-      <small>institutions · Global Scope · Middleware Tenant · RLS opcional · Auditoría particionada · Sesión única</small>
+      <small>institutions · memberships · Global Scope · Middleware Tenant · RLS obligatorio · claves por tenant · auditoría particionada</small>
     </div>
     <div class="node n-adm">
       <h3>01 · Administrativo · Columna vertebral</h3>
-      <small>users · user_profiles · roles/permissions (Spatie) · campuses · branding · plan SaaS · feature flags · notificaciones · calendario · auditoría · imports · webhooks · DECE/INSPECTOR/RECTOR/NURSE</small>
+      <small>users · memberships · roles/permissions (Spatie) · campuses · branding · plan SaaS · feature flags · notificaciones · calendario · auditoría · DPO · firma electrónica · imports · webhooks</small>
     </div>
     <div class="node n-acad">
       <h3>02 · Académico · Núcleo educativo</h3>
@@ -144,11 +144,11 @@
     </div>
     <div class="node n-fam">
       <h3>05 · Familiar</h3>
-      <small>guardians · guardian_student · notificaciones · reglamento · pagos en línea · consentimientos médicos</small>
+      <small>guardian_profiles · guardian_student · financial_tax_data · student_authorizations · family_units · circulares · citas</small>
     </div>
     <div class="node n-well">
       <h3>06 · Bienestar Estudiantil (DECE) · 🔒 sensible</h3>
-      <small>medical_record (1:1) · alergias · medicación · atenciones · psychology_record · social_record · dece_cases · cifrado columna · consentimiento LOPDP</small>
+      <small>medical_records (1:1) · alergias · medicación · atenciones · psychology_records · social_records · dece_cases · cifrado por campo</small>
     </div>
   </div>
 </section>
@@ -158,9 +158,9 @@
   <h2>2. Aislamiento del módulo 06 (datos sensibles)</h2>
   <div class="alert">
     <b>⚠ El módulo 06 maneja datos de categoría especial bajo la LOPDP (Ecuador).</b><br>
-    No se mezcla con Académico ni Administrativo. Cifrado columna a columna (cast <code>encrypted</code>),
-    consentimiento explícito del representante, auditoría dedicada (<code>medical_record_access_logs</code>),
-    razón obligatoria en cada lectura completa, y exclusión total de exportes públicos (AMIE, boletines, certificados QR).
+    No se mezcla con Académico ni Administrativo. Cifrado campo a campo con claves específicas por tenant,
+    consentimiento explícito del representante, auditoría dedicada (<code>medical_record_access_logs</code> y <code>sensitive_access_logs</code>),
+    razón obligatoria en cada lectura completa, custodia digital de evidencias, protocolo Break the Glass y exclusión total de exportes públicos (AMIE, boletines, certificados QR).
     El docente sólo ve banderas marcadas <code>is_emergency_visible</code>.
   </div>
 </section>
@@ -175,23 +175,23 @@
   <div class="grid">
     <div class="card" style="--c:#10b981">
       <h3>✅ Cumple: Docentes multi-institución</h3>
-      <div class="desc">Tabla pivot <code>institution_user</code> soporta relación many-to-many. Consentimiento explícito para compartir datos entre instituciones.</div>
+      <div class="desc">La identidad global vive en <code>users</code> y el acceso operativo en <code>memberships</code>/<code>teacher_institution</code>. El docente puede operar en varias instituciones con contexto activo único.</div>
     </div>
     <div class="card" style="--c:#10b981">
-      <h3>✅ Cumple: Sistema de datos compartida</h3>
-      <div class="desc">Shared DB con aislamiento lógico vía <code>institution_id</code>. Eficiencia y escalabilidad, con riesgos mitigados por scopes y middleware.</div>
+      <h3>✅ Cumple: Base de datos compartida</h3>
+      <div class="desc">Shared DB con aislamiento por <code>institution_id</code>, Global Scopes, Middleware Tenant, contexto PostgreSQL <code>app.current_institution_id</code> y RLS obligatorio en producción.</div>
     </div>
     <div class="card" style="--c:#10b981">
       <h3>✅ Cumple: No rompe normativa LOPDP</h3>
-      <div class="desc">Finalidad educativa, seguridad con Global Scope y auditoría. Protección especial para menores. Recomendaciones: DPO, EIP, consentimientos digitales.</div>
+      <div class="desc">Finalidad educativa, minimización, auditoría de lecturas sensibles, DPO institucional, consentimientos digitales versionados y cifrado con claves por tenant.</div>
     </div>
     <div class="card" style="--c:#10b981">
       <h3>✅ Cumple: Transferencia fácil de estudiantes</h3>
-      <div class="desc">Cambio de <code>institution_id</code> permite portabilidad. Requiere consentimiento y notificación. Respeta derechos de titulares.</div>
+      <div class="desc"><code>student_transfers</code> y el cambio controlado de contexto permiten portabilidad con consentimiento, notificación, auditoría y tratamiento especial de datos sensibles.</div>
     </div>
   </div>
   <div class="alert" style="background:#1f0a0a;border-color:#7f1d1d;color:#fecaca;">
-    <b>⚠ Riesgos identificados:</b> Fugas entre tenants si scopes no se aplican estrictamente. Datos sensibles requieren cifrado y auditoría reforzada. Implementar pruebas de penetración y evaluaciones de impacto.
+    <b>⚠ Riesgos identificados:</b> fugas entre tenants si se omite el contexto activo, accesos injustificados a datos sensibles y exportes indebidos. Mitigación: RLS, pruebas de aislamiento, auditoría forense, EIP, DPO y políticas de retención.
   </div>
 </section>
 
@@ -199,14 +199,14 @@
 <section>
   <h2>3. Árbol de dependencias e implementación</h2>
 <div class="tree">00 Core / Multi-tenant
-└── 01 Administrativo  (users · user_profiles · roles · auditoría · plan SaaS · notificaciones · calendario)
+└── 01 Administrativo  (users · memberships · roles · auditoría · DPO · firma electrónica · plan SaaS · notificaciones · calendario)
     └── 02 Académico  (estructura educativa · estudiantes · docentes · matrícula · horarios · notas · conducta)
         ├── §11 Evaluación  (escalas MinEduc por nivel)
         ├── §12 Asistencias  (justificaciones + reglamento interno)
         ├── 03 Planeación · PCI → PCA → PUD  (currículo nacional + adaptaciones NEE)
-        ├── 04 Financiero  (matrícula activa = acceso académico · facturación SRI)
-        ├── 05 Familiar  (consume Académico + Evaluación + Asistencias + Financiero)
-        └── 06 Bienestar Estudiantil 🔒  (medical_record 1:1 · psychology_record · dece_cases)
+        ├── 04 Financiero  (facturación SRI · pagos · convenios · mora sin bloqueo académico)
+        ├── 05 Familiar  (representantes legales · responsables económicos · consentimientos LOPDP · portal)
+        └── 06 Bienestar Estudiantil 🔒  (medical_record 1:1 · psychology_record · social_record · dece_cases · evidencias)
             └── alimenta panel docente con flags de emergencia (sólo lectura mínima)</div>
 </section>
 
@@ -222,7 +222,7 @@
     <div class="wstep"><b>6</b><small>Currículo MinEduc</small></div>
     <div class="wstep"><b>7</b><small>Escalas §11</small></div>
     <div class="wstep"><b>8</b><small>Asistencia §12</small></div>
-    <div class="wstep"><b>9</b><small>Reglamento + consentimiento DECE</small></div>
+    <div class="wstep"><b>9</b><small>Reglamento y Código de Convivencia</small></div>
     <div class="wstep"><b>10</b><small>Plan financiero</small></div>
     <div class="wstep"><b>11</b><small>Notificaciones</small></div>
     <div class="wstep"><b>12</b><small>Plan SaaS</small></div>
@@ -238,9 +238,9 @@
 
     <div class="card" style="--c:var(--core)">
       <h3>00 · Core <span class="badge">base</span></h3>
-      <div class="desc">Aislamiento multi-tenant compartido. Todo registro lleva <code>institution_id</code>; Global Scope + Middleware Tenant + RLS opcional en PostgreSQL.</div>
+      <div class="desc">Aislamiento multi-tenant compartido. Todo registro tenant-scoped lleva <code>institution_id</code>; Global Scope + Middleware Tenant + RLS obligatorio en PostgreSQL y claves de cifrado por institución.</div>
       <ul>
-        <li>Tablas: <code>institutions</code>, <code>audit_logs</code> (particionada/mes), <code>sessions</code></li>
+        <li>Tablas: <code>institutions</code>, <code>memberships</code>, <code>audit_logs</code> (particionada/mes), <code>sessions</code></li>
         <li>STUDENT/TEACHER/GUARDIAN → 1 sesión activa</li>
         <li>SUPER ADMIN: acceso global sin tenant</li>
       </ul>
@@ -249,12 +249,12 @@
 
     <div class="card" style="--c:var(--admin)">
       <h3>01 · Administrativo <span class="badge">gobernanza</span></h3>
-      <div class="desc">Columna vertebral del SaaS. Centraliza usuarios, perfiles, roles, permisos, comunicaciones, plan SaaS, calendario y wizard de alta.</div>
+      <div class="desc">Columna vertebral del SaaS. Centraliza identidad SSO, membresías por institución, roles, permisos, comunicaciones, firma electrónica, DPO, plan SaaS, calendario y wizard de alta.</div>
       <ul>
-        <li><code>user_profiles</code> única para students/teachers/guardians</li>
-        <li>Roles: SUPER_ADMIN, ADMIN, RECTOR, INSPECTOR, SECRETARY, JUNTA_ACADEMICA, DECE, <b>NURSE</b>, TEACHER, STUDENT, GUARDIAN, CASHIER</li>
+        <li><code>users</code> como identidad global y <code>memberships</code> como contexto operativo por institución</li>
+        <li>Roles: SUPER_ADMIN, SUPPORT, ADMIN, RECTOR, VICE_RECTOR, INSPECTOR, SECRETARY, JUNTA_ACADEMICA, DECE, NURSE, TEACHER, STUDENT, GUARDIAN, CASHIER/TREASURY</li>
         <li>Notificaciones: email, SMS, Push, WhatsApp Cloud</li>
-        <li>Plan SaaS + <code>feature_flags</code> + <code>institution_features</code></li>
+        <li>Plan SaaS + <code>feature_flags</code> + <code>institution_features</code> + <code>data_protection_officers</code></li>
       </ul>
       <div class="deps"><b>Depende de:</b> <span class="pill">00 Core</span></div>
     </div>
@@ -303,35 +303,35 @@
 
     <div class="card" style="--c:var(--fin)">
       <h3>04 · Financiero</h3>
-      <div class="desc">Cobranza por institución. Bloquea acceso académico cuando no hay matrícula activa o saldo vencido. SRI.</div>
+      <div class="desc">Cobranza por institución, facturación electrónica SRI, pagos, convenios, becas y reportes tributarios. La mora no bloquea clases ni evaluaciones; sólo puede restringir boletines/reportes descargables según política auditada.</div>
       <ul>
-        <li><code>fee_concepts</code>, <code>invoices</code>, <code>payments</code>, <code>scholarships</code></li>
-        <li>Rol CASHIER / TREASURY</li>
+        <li><code>fee_concepts</code>, <code>invoices</code>, <code>invoice_items</code>, <code>payments</code>, <code>payment_agreements</code>, <code>scholarships</code></li>
+        <li>Roles CASHIER/TREASURY · XML/RIDE en storage privado · no se anulan facturas autorizadas, se emite nota de crédito</li>
       </ul>
       <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span></div>
     </div>
 
     <div class="card" style="--c:var(--fam)">
       <h3>05 · Familiar</h3>
-      <div class="desc">Portal de padres/representantes. Lectura del avance académico, conducta, asistencia, financiero y consentimientos médicos.</div>
+      <div class="desc">Portal de padres/representantes. Diferencia Representante Legal, Responsable Económico y contactos de emergencia; centraliza seguimiento académico, asistencia, facturación, autorizaciones LOPDP y comunicación oficial.</div>
       <ul>
-        <li><code>guardians</code>, <code>guardian_student</code></li>
-        <li>Notificaciones multicanal</li>
-        <li>Verificación pública de certificados por QR</li>
-        <li>Firma de <code>medical_consents</code> (§06)</li>
+        <li><code>guardian_profiles</code>, <code>guardian_student</code>, <code>financial_tax_data</code>, <code>student_authorizations</code>, <code>family_units</code></li>
+        <li>Circulares con confirmación de lectura, citas con docentes/DECE y notificaciones por ausencia</li>
+        <li>Responsable económico descarga facturas XML/RIDE y reportes de gastos personales</li>
+        <li>Revocatoria de permisos como Uso de Imagen y alertas a Comunicación</li>
       </ul>
       <div class="deps"><b>Depende de:</b> <span class="pill">02 Académico</span> <span class="pill">04 Financiero</span> <span class="pill">§12 Asistencias</span> <span class="pill">06 Bienestar</span></div>
     </div>
 
     <div class="card" style="--c:var(--well)">
       <h3>06 · Bienestar Estudiantil <span class="badge sensitive">🔒 LOPDP · datos sensibles</span></h3>
-      <div class="desc">DECE + Enfermería. Ficha médica 1:1 con estudiante, ficha psicológica, social y casos DECE. Cifrado columna a columna y auditoría reforzada.</div>
+      <div class="desc">DECE + Enfermería. Ficha médica 1:1 con estudiante, ficha psicológica, social, casos DECE y evidencias. Cifrado por campo con clave tenant-specific, auditoría reforzada y Break the Glass.</div>
       <ul>
         <li><b>Médica:</b> <code>medical_records</code> · <code>medical_conditions</code> · <code>medical_allergies</code> · <code>medical_medications</code> · <code>medical_attentions</code></li>
         <li><b>Psicológica:</b> <code>psychology_records</code> (sólo psicólogo/a DECE)</li>
         <li><b>Social:</b> <code>social_records</code> (Trabajo Social)</li>
         <li><b>Casos DECE:</b> <code>dece_cases</code> · <code>dece_case_followups</code> · <code>dece_case_referrals</code></li>
-        <li><b>Gobernanza:</b> <code>medical_consents</code> · <code>medical_record_access_logs</code></li>
+        <li><b>Gobernanza:</b> <code>medical_consents</code> · <code>medical_record_access_logs</code> · <code>sensitive_access_logs</code> · <code>dece_evidence_items</code></li>
         <li>Visibilidad docente: solo flags <code>is_emergency_visible</code></li>
         <li>No exportar a AMIE / boletines / certificados</li>
       </ul>
@@ -345,11 +345,11 @@
 <section>
   <h2>6. Ciclo de vida del estudiante</h2>
   <div class="flow">
-    <div class="step"><b>① Inscripción</b>Carga de documentos (<code>enrollment_documents</code>) + apertura de <code>medical_record</code> con consentimiento.</div>
-    <div class="step"><b>② Matrícula</b><code>enrollments.active</code> tras pago OK (§04).</div>
-    <div class="step"><b>③ Operación</b>Asistencia, calificaciones, conducta, planificación, atenciones DECE/enfermería.</div>
+    <div class="step"><b>① Inscripción</b>Carga de documentos (<code>enrollment_documents</code>) + consentimiento LOPDP y apertura de ficha médica cuando aplique</div>
+    <div class="step"><b>② Matrícula</b><code>enrollments.status = active</code>; los cobros se generan en §04, pero la mora posterior no bloquea clases ni evaluaciones.</div>
+    <div class="step"><b>③ Operación</b>Asistencia, calificaciones, conducta, planificación, comunicación familiar, pagos y atenciones DECE/enfermería.</div>
     <div class="step"><b>④ Cierre</b>Boletín + recuperación si aplica.</div>
-    <div class="step"><b>⑤ Promoción</b>Acta + certificado QR + (al egreso) anonimización ficha médica.</div>
+    <div class="step"><b>⑤ Promoción</b>Acta + certificado QR + retención/anonimización de datos sensibles según política institucional.</div>
   </div>
 </section>
 
@@ -431,22 +431,22 @@
   <table>
     <thead><tr><th>Módulo origen</th><th>Consume de</th><th>Punto de integración</th></tr></thead>
     <tbody>
-      <tr><td>02 Académico</td><td>00 · 01</td><td><code>institution_id</code> + <code>user_profiles</code> + roles Spatie</td></tr>
+      <tr><td>02 Académico</td><td>00 · 01</td><td><code>institution_id</code> + <code>users</code> + <code>memberships</code> + roles Spatie</td></tr>
       <tr><td>§11 Evaluación</td><td>02 · 03</td><td><code>grades_records.grading_scale_id</code>; <code>indicator_id</code></td></tr>
       <tr><td>§12 Asistencias</td><td>02 · 01 · 05</td><td><code>attendances</code> ↔ <code>enrollments</code>; webhook biométrico</td></tr>
-      <tr><td>03 Planeación</td><td>Catálogo MinEduc · 02</td><td>PCA por <code>subject + grade</code>; PUD por unidad</td></tr>
-      <tr><td>04 Financiero</td><td>02</td><td>Matrícula activa = acceso; SRI</td></tr>
-      <tr><td>05 Familiar</td><td>02 · §11 · §12 · 04 · 06</td><td>Boletines, asistencia, pagos, consentimientos médicos</td></tr>
-      <tr><td>06 Bienestar</td><td>02 · 05</td><td>FK <code>student_id</code>; <code>guardians</code> firman; flags emergencia → panel docente</td></tr>
+      <tr><td>03 Planeación</td><td>Catálogo MinEduc · 02</td><td>PCI aprobado → PCA por materia/grado/período → PUD por unidad; catálogo MinEduc global sin <code>institution_id</code></td></tr>
+      <tr><td>04 Financiero</td><td>02</td><td>Facturación SRI, pagos, convenios y reportes; mora no bloquea clases ni evaluaciones</td></tr>
+      <tr><td>05 Familiar</td><td>02 · §11 · §12 · 04 · 06</td><td>Boletines, asistencia, tareas, facturas XML/RIDE, pagos, autorizaciones LOPDP y citas</td></tr>
+      <tr><td>06 Bienestar</td><td>02 · 05</td><td>FK <code>student_id</code>; representantes firman consentimientos; flags emergencia → panel docente; Break the Glass auditable</td></tr>
       <tr><td>Cierre de año</td><td>02 + §11 + §12 + 03</td><td>Promoción si: nota ≥ 7.00, asist. injust. ≤ 10 %, DCD imprescindibles cubiertas</td></tr>
       <tr><td>Reportes oficiales</td><td>01 + 02 + 03</td><td>AMIE, distributivo docente, acta de promoción, certificados QR</td></tr>
     </tbody>
   </table>
 </section>
 
-<!-- 8. PERMISOS POR ROL EN MÓDULO 06 -->
+<!-- 9. PERMISOS POR ROL EN MÓDULO 06 -->
 <section>
-  <h2>8. Visibilidad de la ficha médica/DECE por rol (módulo 06)</h2>
+  <h2>9. Visibilidad de la ficha médica/DECE por rol (módulo 06)</h2>
   <table>
     <thead><tr><th>Rol</th><th>Médica completa</th><th>Sólo emergencia</th><th>Psicológica</th><th>Social</th><th>Casos DECE</th></tr></thead>
     <tbody>
@@ -462,9 +462,9 @@
   </table>
 </section>
 
-<!-- 9. INSPIRACIÓN OTROS SISTEMAS -->
+<!-- 10. INSPIRACIÓN OTROS SISTEMAS -->
 <section>
-  <h2>9. Funciones incorporadas (vs Runachay / Educar Ecuador / Phidias / PowerSchool / ClassDojo / Alexia)</h2>
+  <h2>10. Funciones incorporadas (vs Runachay / Educar Ecuador / Phidias / PowerSchool / ClassDojo / Alexia)</h2>
   <table>
     <thead><tr><th>Función</th><th>Módulo</th><th>Tabla / Mecanismo</th></tr></thead>
     <tbody>
@@ -478,15 +478,15 @@
       <tr><td>Conducta literal A–E</td><td>02</td><td><code>behavior_records</code></td></tr>
       <tr><td>Recuperación pedagógica</td><td>02</td><td><code>recovery_processes</code></td></tr>
       <tr><td>Boletín firmado + QR público</td><td>02</td><td><code>report_cards.signed_hash</code></td></tr>
-      <tr><td>Ficha médica con cifrado columna</td><td>06</td><td><code>medical_records</code> + cast <code>encrypted</code></td></tr>
+      <tr><td>Ficha médica con cifrado por campo</td><td>06</td><td><code>medical_records</code> + claves tenant-specific + cast <code>encrypted</code></td></tr>
       <tr><td>Banderas de emergencia para docente</td><td>06 → 02</td><td><code>is_emergency_visible</code></td></tr>
       <tr><td>Atenciones de enfermería + aviso al representante</td><td>06</td><td><code>medical_attentions</code> + Job</td></tr>
-      <tr><td>Consentimiento revocable LOPDP</td><td>06</td><td><code>medical_consents</code></td></tr>
-      <tr><td>Auditoría dedicada de lectura</td><td>06</td><td><code>medical_record_access_logs</code></td></tr>
+      <tr><td>Consentimiento revocable LOPDP</td><td>01 + 05 + 06</td><td><code>consent_records</code> · <code>student_authorizations</code> · <code>medical_consents</code></td></tr>
+      <tr><td>Auditoría dedicada de lectura</td><td>06</td><td><code>medical_record_access_logs</code> · <code>sensitive_access_logs</code></td></tr>
       <tr><td>Ficha psicológica DECE</td><td>06</td><td><code>psychology_records</code></td></tr>
       <tr><td>Informe socioeconómico</td><td>06</td><td><code>social_records</code></td></tr>
       <tr><td>Casos DECE (bullying, deserción, vulneración)</td><td>06</td><td><code>dece_cases</code> + <code>followups</code> + <code>referrals</code></td></tr>
-      <tr><td>Facturación electrónica SRI</td><td>04</td><td>integración vía <code>webhooks</code></td></tr>
+      <tr><td>Facturación electrónica SRI</td><td>04</td><td><code>sri_electronic_documents</code> · XML firmado · RIDE · webhooks</td></tr>
     </tbody>
   </table>
 </section>
@@ -494,7 +494,7 @@
 </main>
 
 <footer>
-  Generado a partir de <code>docs/00_Core_Architecture.md</code>, <code>01_Administrativo.md</code>, <code>02_Academico.md</code>, <code>03_Planeacion_Academica.md</code>, <code>04_Financiero.md</code>, <code>05_Familiar.md</code>, <code>06_Bienestar_Estudiantil.md</code>. — v3.1 con evaluación LOPDP y arquitectura tecnológica Laravel 13.
+  Generado a partir de <code>docs/00_Core_Architecture.md</code>, <code>01_Administrativo.md</code>, <code>02_Academico.md</code>, <code>03_Planeacion_Academica.md</code>, <code>04_Financiero.md</code>, <code>05_Familiar.md</code>, <code>06_Bienestar_Estudiantil.md</code>. — v3.2 sincronizado con módulos 00–06, LOPDP, RLS obligatorio, SSO/memberships, Financiero SRI y portal Familiar actualizado.
 </footer>
 
 </body>
